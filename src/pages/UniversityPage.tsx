@@ -295,7 +295,7 @@ export function UniversityPage() {
               percent={paidPercent}
               size={76}
               strokeWidth={7}
-              colorClass="stroke-sky-400"
+              variant="blue-purple"
               sublabel="Paid"
             />
           </Card>

@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  BarChart3,
   GraduationCap,
   PiggyBank,
   Receipt,
+  Settings,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
@@ -13,6 +15,7 @@ import { Card } from '../components/ui/Card';
 import { ProgressRing } from '../components/ui/ProgressRing';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
+import { computeBalances } from '../lib/accounting';
 import { formatMoney } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import type { FinancialSummary } from '../types/database';
@@ -36,7 +39,11 @@ interface RecentItem {
   title: string;
   amount_paisa: number;
   date: string;
-  direction?: 'to_savings' | 'from_savings';
+}
+
+interface DayBar {
+  label: string;
+  amount: number;
 }
 
 export function DashboardPage() {
@@ -46,6 +53,7 @@ export function DashboardPage() {
 
   const [summary, setSummary] = useState<FinancialSummary>(EMPTY_SUMMARY);
   const [recent, setRecent] = useState<RecentItem[]>([]);
+  const [weeklyBars, setWeeklyBars] = useState<DayBar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,62 +65,122 @@ export function DashboardPage() {
     setError(null);
 
     try {
-      const [sumRes, incRes, expRes, savRes] = await Promise.all([
-        supabase.rpc('get_financial_summary'),
+      const [incRes, expRes, savRes, feeRes, payRes] = await Promise.all([
         supabase
           .from('income_transactions')
           .select('id, amount_paisa, source, occurred_on')
           .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(4),
+          .order('created_at', { ascending: false }),
         supabase
           .from('expense_transactions')
           .select('id, amount_paisa, category, description, occurred_on')
           .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(4),
+          .order('created_at', { ascending: false }),
         supabase
           .from('savings_transfers')
           .select('id, amount_paisa, direction, note, occurred_on')
           .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(4),
+          .order('created_at', { ascending: false }),
+        supabase.from('university_fees').select('id, expected_amount_paisa'),
+        supabase.from('university_payments').select('fee_id, amount_paisa'),
       ]);
 
-      if (sumRes.error) throw sumRes.error;
-      if (Array.isArray(sumRes.data) && sumRes.data.length > 0) {
-        setSummary(sumRes.data[0] as FinancialSummary);
+      const firstErr = incRes.error || expRes.error || savRes.error || feeRes.error || payRes.error;
+      if (firstErr) throw new Error(firstErr.message);
+
+      const incomes = incRes.data || [];
+      const expenses = expRes.data || [];
+      const transfers = savRes.data || [];
+      const fees = feeRes.data || [];
+      const pays = payRes.data || [];
+
+      const paidByFee = new Map<string, number>();
+      for (const p of pays) {
+        paidByFee.set(p.fee_id, (paidByFee.get(p.fee_id) || 0) + p.amount_paisa);
       }
 
+      const computed = computeBalances({
+        incomesPaisa: incomes.map((r) => r.amount_paisa),
+        expensesPaisa: expenses.map((r) => r.amount_paisa),
+        transfersToSavingsPaisa: transfers
+          .filter((r) => r.direction === 'to_savings')
+          .map((r) => r.amount_paisa),
+        transfersFromSavingsPaisa: transfers
+          .filter((r) => r.direction === 'from_savings')
+          .map((r) => r.amount_paisa),
+        universityFees: fees.map((f) => ({
+          expectedPaisa: f.expected_amount_paisa,
+          paidPaisa: paidByFee.get(f.id) || 0,
+        })),
+      });
+
+      const monthPrefix = new Date().toISOString().slice(0, 7);
+      const monthlyIncome = incomes
+        .filter((r) => r.occurred_on.startsWith(monthPrefix))
+        .reduce((a, b) => a + b.amount_paisa, 0);
+      const monthlyExpenses = expenses
+        .filter((r) => r.occurred_on.startsWith(monthPrefix))
+        .reduce((a, b) => a + b.amount_paisa, 0);
+
+      setSummary({
+        total_income_paisa: computed.totalIncomePaisa,
+        total_expenses_paisa: computed.totalExpensesPaisa,
+        transfers_to_savings_paisa: computed.transfersToSavingsPaisa,
+        transfers_from_savings_paisa: computed.transfersFromSavingsPaisa,
+        available_balance_paisa: computed.availableBalancePaisa,
+        savings_balance_paisa: computed.savingsBalancePaisa,
+        total_financial_balance_paisa: computed.totalFinancialBalancePaisa,
+        monthly_income_paisa: monthlyIncome,
+        monthly_expenses_paisa: monthlyExpenses,
+        outstanding_university_fees_paisa: computed.outstandingUniversityFeesPaisa,
+      });
+
+      // Last 7 days spending bars
+      const bars: DayBar[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString('en-US', { weekday: 'short' });
+        const total = expenses
+          .filter((e) => e.occurred_on === iso)
+          .reduce((acc, e) => acc + Math.round(e.amount_paisa / 100), 0);
+        bars.push({ label, amount: total });
+      }
+      setWeeklyBars(bars);
+
       const items: RecentItem[] = [
-        ...(incRes.data || []).map((r) => ({
+        ...incomes.slice(0, 4).map((r) => ({
           id: `inc-${r.id}`,
           kind: 'income' as const,
           title: r.source,
           amount_paisa: r.amount_paisa,
           date: r.occurred_on,
         })),
-        ...(expRes.data || []).map((r) => ({
+        ...expenses.slice(0, 4).map((r) => ({
           id: `exp-${r.id}`,
           kind: 'expense' as const,
           title: r.description || r.category || 'Quick Expense',
           amount_paisa: r.amount_paisa,
           date: r.occurred_on,
         })),
-        ...(savRes.data || []).map((r) => ({
+        ...transfers.slice(0, 4).map((r) => ({
           id: `sav-${r.id}`,
           kind: 'save' as const,
           title: r.note || (r.direction === 'to_savings' ? 'Saved' : 'Withdrawn'),
           amount_paisa: r.amount_paisa,
           date: r.occurred_on,
-          direction: r.direction as 'to_savings' | 'from_savings',
         })),
       ];
 
       items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-      setRecent(items.slice(0, 5));
+      setRecent(items.slice(0, 4));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard.');
+      const msg =
+        err instanceof Error
+          ? err.message
+          : (err as { message?: string })?.message || 'Failed to load dashboard.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -130,80 +198,94 @@ export function DashboardPage() {
       ? Math.round((summary.savings_balance_paisa / summary.total_financial_balance_paisa) * 100)
       : 0;
 
-  const hasAnyData =
-    summary.total_income_paisa > 0 ||
-    summary.total_expenses_paisa > 0 ||
-    summary.savings_balance_paisa > 0 ||
-    summary.outstanding_university_fees_paisa > 0;
+  const maxBar = Math.max(...weeklyBars.map((b) => b.amount), 1);
 
   return (
     <div className="space-y-4">
-      {/* Greeting Bento Header */}
-      <Card className="p-5 flex items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-medium text-sky-400">
-            {new Date().toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'short',
-              day: 'numeric',
-            })}
+      {/* Hero Greeting Card with Glowing Sparkline */}
+      <Card className="p-5 relative overflow-hidden">
+        <div className="flex items-start justify-between gap-2 relative z-10">
+          <div>
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              {new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </p>
+            <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight mt-0.5">
+              {profile?.full_name || 'Student'}
+            </h1>
+            <p className="text-xs text-[var(--text-muted)] mt-1">{t('tagline')}</p>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-main)] tracking-tight">
-            Hi, {profile?.full_name || 'Student'}
-          </h1>
-          <p className="text-xs text-[var(--text-muted)]">{t('tagline')}</p>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--bg-elevated)] border border-[var(--border-glass)] text-[var(--text-muted)]">
+            {currency} (৳)
+          </span>
         </div>
 
-        <div className="hidden sm:flex items-center gap-3">
-          <ProgressRing
-            percent={savingsRatio}
-            size={76}
-            strokeWidth={7}
-            colorClass="stroke-emerald-400"
-            sublabel="Saved"
+        {/* Subtle glowing wave line */}
+        <svg viewBox="0 0 320 44" className="w-full h-10 mt-2 opacity-80" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
+              <stop offset="50%" stopColor="#38bdf8" stopOpacity="1" />
+              <stop offset="100%" stopColor="#818cf8" stopOpacity="0.4" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0 36 Q 45 34, 80 24 T 160 20 T 240 12 T 320 6"
+            fill="none"
+            stroke="url(#waveGrad)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
           />
-        </div>
+        </svg>
       </Card>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+        <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
           {error}
         </div>
       )}
 
-      {/* Primary 2x2 Bento KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-xs font-medium">
+      {/* Main Balance + Gradient Progress Ring */}
+      <Card className="p-5 flex items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
+            <Wallet className="w-3.5 h-3.5 text-sky-400" />
             <span>{t('availableBalance')}</span>
-            <Wallet className="w-4 h-4 text-sky-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-[var(--text-main)] tabular-nums">
+          <div className="text-3xl font-extrabold text-[var(--text-main)] tabular-nums tracking-tight">
             {loading ? '—' : formatMoney(summary.available_balance_paisa, currency)}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">{t('readyToSpend')}</p>
-        </Card>
-
-        <Card className="p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-xs font-medium">
-            <span>{t('totalSavings')}</span>
-            <PiggyBank className="w-4 h-4 text-emerald-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums">
-            {loading ? '—' : formatMoney(summary.savings_balance_paisa, currency)}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">{t('protectedSavings')}</p>
-        </Card>
+          <div className="text-xs text-[var(--text-muted)]">
+            {t('totalSavings')}:{' '}
+            <span className="font-semibold text-emerald-400 tabular-nums">
+              {loading ? '—' : formatMoney(summary.savings_balance_paisa, currency)}
+            </span>
+          </div>
+        </div>
 
-        <Card className="p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-xs font-medium">
+        <ProgressRing
+          percent={savingsRatio}
+          size={84}
+          strokeWidth={8}
+          variant="blue-purple"
+          sublabel="Saved"
+        />
+      </Card>
+
+      {/* 2-Column Bento: This Month + Upcoming Uni Fees */}
+      <div className="grid grid-cols-2 gap-3.5">
+        <Card className="p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>{t('thisMonth')}</span>
-            <TrendingUp className="w-4 h-4 text-indigo-400" />
+            <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
           </div>
-          <div className="space-y-1 pt-0.5">
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="text-[var(--text-muted)] flex items-center gap-1">
-                <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-400" /> {t('income')}
+                <ArrowDownLeft className="w-3 h-3 text-emerald-400" /> {t('income')}
               </span>
               <span className="font-semibold text-[var(--text-main)] tabular-nums">
                 {loading ? '—' : formatMoney(summary.monthly_income_paisa, currency)}
@@ -211,7 +293,7 @@ export function DashboardPage() {
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-[var(--text-muted)] flex items-center gap-1">
-                <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" /> {t('expenses')}
+                <ArrowUpRight className="w-3 h-3 text-rose-400" /> {t('expenses')}
               </span>
               <span className="font-semibold text-[var(--text-main)] tabular-nums">
                 {loading ? '—' : formatMoney(summary.monthly_expenses_paisa, currency)}
@@ -220,108 +302,121 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-4 sm:p-5 space-y-1.5">
-          <div className="flex items-center justify-between text-[var(--text-muted)] text-xs font-medium">
+        <Card className="p-4 space-y-1.5">
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span>{t('upcomingUniFees')}</span>
-            <GraduationCap className="w-4 h-4 text-amber-400" />
+            <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-amber-300 tabular-nums">
+          <div className="text-xl font-bold text-amber-300 tabular-nums">
             {loading ? '—' : formatMoney(summary.outstanding_university_fees_paisa, currency)}
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">{t('unpaidDues')}</p>
+          </div>
+          <div className="text-[11px] text-[var(--text-muted)]">{t('unpaidDues')}</div>
         </Card>
       </div>
 
-      {/* Quick Shortcuts + Recent Activity Bento */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Card className="p-4 sm:p-5 lg:col-span-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">
-            {t('quickActions')}
-          </h2>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              onClick={() => navigate('/expenses')}
-              className="flex flex-col items-start gap-2 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/50 transition-colors text-left cursor-pointer"
-            >
-              <Receipt className="w-4 h-4 text-rose-400" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('addExpense')}</span>
-            </button>
-            <button
-              onClick={() => navigate('/income')}
-              className="flex flex-col items-start gap-2 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/50 transition-colors text-left cursor-pointer"
-            >
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('addIncome')}</span>
-            </button>
-            <button
-              onClick={() => navigate('/savings')}
-              className="flex flex-col items-start gap-2 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/50 transition-colors text-left cursor-pointer"
-            >
-              <PiggyBank className="w-4 h-4 text-sky-400" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('saveMoney')}</span>
-            </button>
-            <button
-              onClick={() => navigate('/university')}
-              className="flex flex-col items-start gap-2 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/50 transition-colors text-left cursor-pointer"
-            >
-              <GraduationCap className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('uniPayment')}</span>
-            </button>
-          </div>
-        </Card>
-
-        <Card className="p-4 sm:p-5 lg:col-span-3">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {t('recentActivity')}
-            </h2>
-            <button
-              onClick={() => navigate('/transactions')}
-              className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
-            >
-              View All
-            </button>
+      {/* Weekly Activity Glowing Pill Bars + Shortcuts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--text-main)]">Weekly Spending</span>
+            <span className="text-[11px] text-[var(--text-muted)]">Last 7 Days</span>
           </div>
 
-          {!loading && recent.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
-              <p className="text-sm font-medium text-[var(--text-main)]">{t('emptyLedgerTitle')}</p>
-              <p className="text-xs text-[var(--text-muted)]">{t('emptyLedgerDesc')}</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[var(--border-glass)]">
-              {recent.map((item) => (
-                <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[var(--text-main)] truncate">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)]">{item.date}</p>
+          <div className="h-28 flex items-end justify-between gap-2 pt-4">
+            {weeklyBars.map((b, idx) => {
+              const heightPct = b.amount > 0 ? Math.max(14, Math.round((b.amount / maxBar) * 100)) : 8;
+              return (
+                <div key={`${b.label}-${idx}`} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                  <div className="w-2.5 sm:w-3 rounded-full bg-white/5 h-full flex items-end overflow-hidden">
+                    <div
+                      style={{ height: `${heightPct}%` }}
+                      className={`w-full rounded-full transition-all ${
+                        b.amount > 0
+                          ? 'bg-gradient-to-t from-blue-600 to-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.5)]'
+                          : 'bg-white/10'
+                      }`}
+                    />
                   </div>
-                  <span
-                    className={`text-sm font-semibold tabular-nums shrink-0 ${
-                      item.kind === 'income'
-                        ? 'text-emerald-400'
-                        : item.kind === 'save'
-                          ? 'text-sky-400'
-                          : 'text-rose-400'
-                    }`}
-                  >
-                    {item.kind === 'income' ? '+' : item.kind === 'save' ? '⇄ ' : '-'}
-                    {formatMoney(item.amount_paisa, currency)}
-                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{b.label}</span>
                 </div>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card className="p-5 space-y-3">
+          <div className="text-xs font-semibold text-[var(--text-main)]">{t('quickActions')}</div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { to: '/expenses', label: t('navExpenses'), icon: Receipt, color: 'text-rose-400' },
+              { to: '/income', label: t('navIncome'), icon: TrendingUp, color: 'text-emerald-400' },
+              { to: '/savings', label: t('navSavings'), icon: PiggyBank, color: 'text-sky-400' },
+              { to: '/university', label: t('navUniversity'), icon: GraduationCap, color: 'text-amber-400' },
+              { to: '/analytics', label: t('navAnalytics'), icon: BarChart3, color: 'text-indigo-400' },
+              { to: '/settings', label: t('navSettings'), icon: Settings, color: 'text-slate-300' },
+            ].map((s) => {
+              const Icon = s.icon;
+              return (
+                <button
+                  key={s.to}
+                  onClick={() => navigate(s.to)}
+                  className="p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/40 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Icon className={`w-4 h-4 ${s.color}`} />
+                  <span className="text-[11px] font-medium text-[var(--text-main)]">{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </Card>
       </div>
 
-      {!loading && !hasAnyData && (
-        <Card className="p-5 text-center text-xs text-[var(--text-muted)]">
-          All balances come directly from your real Supabase records. No demo numbers are shown.
-        </Card>
-      )}
+      {/* Recent Activity */}
+      <Card className="p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {t('recentActivity')}
+          </h2>
+          <button
+            onClick={() => navigate('/transactions')}
+            className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
+          >
+            View All
+          </button>
+        </div>
+
+        {!loading && recent.length === 0 ? (
+          <div className="py-6 text-center space-y-1">
+            <p className="text-sm font-medium text-[var(--text-main)]">{t('emptyLedgerTitle')}</p>
+            <p className="text-xs text-[var(--text-muted)]">{t('emptyLedgerDesc')}</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border-glass)]">
+            {recent.map((item) => (
+              <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[var(--text-main)] truncate">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">{item.date}</p>
+                </div>
+                <span
+                  className={`text-sm font-semibold tabular-nums shrink-0 ${
+                    item.kind === 'income'
+                      ? 'text-emerald-400'
+                      : item.kind === 'save'
+                        ? 'text-sky-400'
+                        : 'text-rose-400'
+                  }`}
+                >
+                  {item.kind === 'income' ? '+' : item.kind === 'save' ? '⇄ ' : '-'}
+                  {formatMoney(item.amount_paisa, currency)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
