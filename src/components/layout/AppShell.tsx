@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
   BarChart3,
@@ -29,9 +29,21 @@ interface AppShellProps {
 export function AppShell({ children, onDataChanged }: AppShellProps) {
   const { profile, signOut } = useAuth();
   const { t, lang, toggleLang, theme, toggleTheme } = usePreferences();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddMode, setQuickAddMode] = useState<QuickAddMode>('expense');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  const activeTabIndex = (() => {
+    if (quickAddOpen) return 2;
+    if (location.pathname === '/') return 0;
+    if (location.pathname.startsWith('/transactions')) return 1;
+    if (location.pathname.startsWith('/university')) return 3;
+    return 4;
+  })();
+
+  const notchTranslatePct = ((activeTabIndex + 0.5) * 20 - 150) / 3;
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -183,64 +195,77 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5">{children}</div>
       </main>
 
-      {/* Mobile 5-Slot Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-card rounded-none border-x-0 border-b-0 px-2 pb-safe flex items-center justify-around h-16">
-        <NavLink
-          to="/"
-          end
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[11px] font-medium ${
-              isActive ? 'text-sky-400' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <Home className="w-5 h-5" />
-          <span>{t('navHome')}</span>
-        </NavLink>
+      {/* Mobile 5-Slot Liquid-Notch Bottom Navigation */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[72px] pb-safe select-none">
+        {/* Sliding Liquid Notch SVG Backdrop */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <svg
+            viewBox="0 0 3000 80"
+            preserveAspectRatio="none"
+            style={{
+              width: '300%',
+              height: '100%',
+              transform: `translateX(${notchTranslatePct}%)`,
+              transition: 'transform 360ms cubic-bezier(0.34, 1.45, 0.64, 1)',
+            }}
+          >
+            <path
+              d="M 0,14 L 1435,14 C 1460,14 1468,48 1500,48 C 1532,48 1540,14 1565,14 L 3000,14 L 3000,80 L 0,80 Z"
+              fill={theme === 'dark' ? 'rgba(13, 19, 36, 0.94)' : 'rgba(255, 255, 255, 0.96)'}
+              stroke={theme === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)'}
+              strokeWidth="2"
+            />
+          </svg>
+        </div>
 
-        <NavLink
-          to="/transactions"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[11px] font-medium ${
-              isActive ? 'text-sky-400' : 'text-[var(--text-muted)]'
-            }`
-          }
+        {/* Floating Glowing Orb */}
+        <div
+          className="absolute top-0 left-0 w-1/5 flex justify-center pointer-events-none"
+          style={{
+            transform: `translateX(${activeTabIndex * 100}%)`,
+            transition: 'transform 360ms cubic-bezier(0.34, 1.45, 0.64, 1)',
+          }}
         >
-          <ArrowLeftRight className="w-5 h-5" />
-          <span>{t('navHistory')}</span>
-        </NavLink>
+          <div className="-mt-3 w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-[0_6px_22px_rgba(56,189,248,0.55)] border border-white/25" />
+        </div>
 
-        <button
-          onClick={() => openQuickAdd('expense')}
-          aria-label={t('quickAdd')}
-          className="w-12 h-12 -mt-5 rounded-full bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/30 flex items-center justify-center hover:bg-sky-400 active:scale-95 transition-transform cursor-pointer"
-        >
-          <Plus className="w-6 h-6" />
-        </button>
-
-        <NavLink
-          to="/university"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[11px] font-medium ${
-              isActive ? 'text-sky-400' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <GraduationCap className="w-5 h-5" />
-          <span>{t('navUniversity')}</span>
-        </NavLink>
-
-        <NavLink
-          to="/more"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-lg text-[11px] font-medium ${
-              isActive ? 'text-sky-400' : 'text-[var(--text-muted)]'
-            }`
-          }
-        >
-          <LayoutGrid className="w-5 h-5" />
-          <span>{t('navMore')}</span>
-        </NavLink>
+        {/* 5 Interactive Tab Buttons */}
+        <div className="relative z-10 grid grid-cols-5 h-full items-center pt-2">
+          {[
+            { idx: 0, label: t('navHome'), icon: Home, onClick: () => navigate('/') },
+            { idx: 1, label: t('navHistory'), icon: ArrowLeftRight, onClick: () => navigate('/transactions') },
+            { idx: 2, label: t('quickAdd'), icon: Plus, onClick: () => openQuickAdd('expense') },
+            { idx: 3, label: t('navUniversity'), icon: GraduationCap, onClick: () => navigate('/university') },
+            { idx: 4, label: t('navMore'), icon: LayoutGrid, onClick: () => navigate('/more') },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTabIndex === tab.idx;
+            return (
+              <button
+                key={tab.idx}
+                type="button"
+                onClick={tab.onClick}
+                aria-label={tab.label}
+                className="flex flex-col items-center justify-center h-full cursor-pointer"
+              >
+                <Icon
+                  className={`w-5 h-5 transition-all duration-300 ${
+                    isActive
+                      ? '-translate-y-4 text-slate-950 scale-110'
+                      : 'text-[var(--text-muted)]'
+                  }`}
+                />
+                <span
+                  className={`text-[10px] font-medium transition-opacity duration-200 ${
+                    isActive ? 'opacity-0 h-0 overflow-hidden' : 'opacity-100 mt-0.5 text-[var(--text-muted)]'
+                  }`}
+                >
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       <QuickAddSheet
