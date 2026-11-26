@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #070b14;
+  --bg-glass: rgba(15, 23, 42, 0.72);
+  --bg-glass-solid: #0f172a;
+  --bg-elevated: rgba(30, 41, 59, 0.55);
+  --border-glass: rgba(148, 163, 184, 0.14);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-blue: #38bdf8;
+  --accent-indigo: #818cf8;
+  --accent-amber: #fb923c;
+  --accent-emerald: #34d399;
+  --accent-rose: #fb7185;
+}
+
+html.light {
+  --bg-canvas: #f1f5f9;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --bg-glass-solid: #ffffff;
+  --bg-elevated: rgba(241, 245, 249, 0.9);
+  --border-glass: rgba(15, 23, 42, 0.1);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent-blue: #0284c7;
+  --accent-indigo: #4f46e5;
+  --accent-amber: #d97706;
+  --accent-emerald: #059669;
+  --accent-rose: #e11d48;
+}
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
+
+.pockent-ambient {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 48%, rgba(251, 146, 60, 0.12), transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(129, 140, 248, 0.1), transparent 48%);
+}
+
+html.light .pockent-ambient {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 42%),
+    radial-gradient(circle at 88% 48%, rgba(251, 146, 60, 0.08), transparent 42%);
+}
+
+.glass-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 8px 32px rgba(2, 6, 23, 0.28);
+}
+
+html.light .glass-card {
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
