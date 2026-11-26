@@ -35,16 +35,21 @@ export function AuthPage() {
         });
         if (signInError) throw signInError;
       } else if (mode === 'signup') {
+        const redirectUrl = `${window.location.origin}${import.meta.env.BASE_URL}`;
         const { error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim() } },
+          options: {
+            data: { full_name: fullName.trim() },
+            emailRedirectTo: redirectUrl,
+          },
         });
         if (signUpError) throw signUpError;
         setMessage('Account created! If email confirmation is enabled, check your inbox.');
       } else {
+        const redirectUrl = `${window.location.origin}${import.meta.env.BASE_URL}`;
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin,
+          redirectTo: redirectUrl,
         });
         if (resetError) throw resetError;
         setMessage('Password reset instructions sent to your email.');
