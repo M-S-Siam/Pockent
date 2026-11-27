@@ -212,8 +212,7 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
             <path
               d="M 0,16 L 1380,16 C 1418,16 1432,58 1500,58 C 1568,58 1582,16 1620,16 L 3000,16 L 3000,80 L 0,80 Z"
               fill={theme === 'dark' ? '#0d1526' : '#ffffff'}
-              stroke={theme === 'dark' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(15, 23, 42, 0.12)'}
-              strokeWidth="2.5"
+              stroke="none"
             />
           </svg>
         </div>
