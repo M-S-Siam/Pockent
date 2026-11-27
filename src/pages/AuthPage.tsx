@@ -10,6 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import { usePreferences } from '../contexts/LanguageContext';
+import { StudentWalkAnimation } from '../components/ui/StudentWalkAnimation';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 type AuthMode = 'login' | 'signup' | 'reset';
@@ -291,8 +292,10 @@ export function AuthPage() {
             )}
           </form>
 
-          {/* Bottom Switcher & Privacy */}
-          <div className="pt-4 space-y-2.5 text-center">
+          {/* Walking Student Micro-Animation + Bottom Switcher */}
+          <div className="pt-2 space-y-2 text-center">
+            <StudentWalkAnimation />
+
             {mode === 'login' ? (
               <p className="text-xs text-slate-400">
                 {copy.noAccount}{' '}
