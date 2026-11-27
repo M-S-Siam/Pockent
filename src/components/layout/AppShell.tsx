@@ -196,7 +196,7 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
       </main>
 
       {/* Mobile 5-Slot Liquid-Notch Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[72px] pb-safe select-none">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[76px] pb-safe select-none">
         {/* Sliding Liquid Notch SVG Backdrop */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <svg
@@ -206,31 +206,31 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
               width: '300%',
               height: '100%',
               transform: `translateX(${notchTranslatePct}%)`,
-              transition: 'transform 360ms cubic-bezier(0.34, 1.45, 0.64, 1)',
+              transition: 'transform 380ms cubic-bezier(0.34, 1.35, 0.64, 1)',
             }}
           >
             <path
-              d="M 0,14 L 1435,14 C 1460,14 1468,48 1500,48 C 1532,48 1540,14 1565,14 L 3000,14 L 3000,80 L 0,80 Z"
-              fill={theme === 'dark' ? 'rgba(13, 19, 36, 0.94)' : 'rgba(255, 255, 255, 0.96)'}
-              stroke={theme === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)'}
-              strokeWidth="2"
+              d="M 0,16 L 1380,16 C 1418,16 1432,58 1500,58 C 1568,58 1582,16 1620,16 L 3000,16 L 3000,80 L 0,80 Z"
+              fill={theme === 'dark' ? '#0d1526' : '#ffffff'}
+              stroke={theme === 'dark' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(15, 23, 42, 0.12)'}
+              strokeWidth="2.5"
             />
           </svg>
         </div>
 
-        {/* Floating Glowing Orb */}
+        {/* Floating Glowing Orb Nestled Inside the Notch */}
         <div
-          className="absolute top-0 left-0 w-1/5 flex justify-center pointer-events-none"
+          className="absolute top-[2px] left-0 w-1/5 flex justify-center pointer-events-none"
           style={{
             transform: `translateX(${activeTabIndex * 100}%)`,
-            transition: 'transform 360ms cubic-bezier(0.34, 1.45, 0.64, 1)',
+            transition: 'transform 380ms cubic-bezier(0.34, 1.35, 0.64, 1)',
           }}
         >
-          <div className="-mt-3 w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-[0_6px_22px_rgba(56,189,248,0.55)] border border-white/25" />
+          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-[0_6px_22px_rgba(56,189,248,0.5)] border border-white/25" />
         </div>
 
         {/* 5 Interactive Tab Buttons */}
-        <div className="relative z-10 grid grid-cols-5 h-full items-center pt-2">
+        <div className="relative z-10 grid grid-cols-5 h-full items-center pt-[16px]">
           {[
             { idx: 0, label: t('navHome'), icon: Home, onClick: () => navigate('/') },
             { idx: 1, label: t('navHistory'), icon: ArrowLeftRight, onClick: () => navigate('/transactions') },
@@ -246,12 +246,12 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
                 type="button"
                 onClick={tab.onClick}
                 aria-label={tab.label}
-                className="flex flex-col items-center justify-center h-full cursor-pointer"
+                className="relative flex flex-col items-center justify-center h-full cursor-pointer"
               >
                 <Icon
                   className={`w-5 h-5 transition-all duration-300 ${
                     isActive
-                      ? '-translate-y-4 text-slate-950 scale-110'
+                      ? ' -translate-y-[20px] text-white scale-110 drop-shadow-sm'
                       : 'text-[var(--text-muted)]'
                   }`}
                 />
