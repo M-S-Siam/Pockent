@@ -101,7 +101,7 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           fill="none"
         >
           {/* Back Leg (2-joint knee bend + oval shoe) */}
-          <g className="pk-thigh-b" opacity="0.65">
+          <g className="pk-thigh-b">
             <path d="M98 42 Q99 47 98 51" />
             <g className="pk-shin-b">
               <path d="M98 51 Q97 56 98 60" />
@@ -110,7 +110,7 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           </g>
 
           {/* Back Arm reaching forward to hold laptop */}
-          <path d="M100 26 Q106 32 114 31" opacity="0.7" />
+          <path d="M100 26 Q106 32 114 31" />
 
           {/* Backpack on back */}
           <path
