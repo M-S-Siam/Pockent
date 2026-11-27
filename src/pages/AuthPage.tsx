@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, ShieldCheck, Wallet } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import { usePreferences } from '../contexts/LanguageContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
@@ -10,38 +16,48 @@ type AuthMode = 'login' | 'signup' | 'reset';
 
 const AUTH_COPY = {
   en: {
-    subtitle: 'A complete financial companion for every university student.',
-    login: 'Log In',
-    signup: 'Sign Up',
-    resetTitle: 'Reset your password',
-    fullName: 'Full Name',
-    email: 'Email',
+    welcome: 'Welcome back',
+    createTitle: 'Create account',
+    resetTitle: 'Reset password',
+    subtitle: 'Your university financial companion',
+    fullName: 'Full name',
+    email: 'Email address',
     password: 'Password',
+    continueEmail: 'Continue with Email',
     createAccount: 'Create Student Account',
     sendReset: 'Send Reset Link',
     forgot: 'Forgot password?',
+    noAccount: "Don't have an account?",
+    haveAccount: 'Already have an account?',
+    signupLink: 'Sign Up',
+    loginLink: 'Log In',
     backToLogin: 'Back to Log In',
     pleaseWait: 'Please wait...',
-    privacy: 'Private by design. Only you can access your financial records.',
+    privacy: 'Private by design • Student-only',
     signupSuccess: 'Account created! If email confirmation is enabled, check your inbox.',
     resetSuccess: 'Password reset instructions sent to your email.',
   },
   bn: {
-    subtitle: 'প্রতিটি বিশ্ববিদ্যালয় শিক্ষার্থীর জন্য সম্পূর্ণ আর্থিক সঙ্গী।',
-    login: 'লগইন',
-    signup: 'সাইন আপ',
-    resetTitle: 'পাসওয়ার্ড রিসেট করুন',
-    fullName: 'পুরো নাম',
+    welcome: 'স্বাগতম',
+    createTitle: 'নতুন অ্যাকাউন্ট',
+    resetTitle: 'পাসওয়ার্ড রিসেট',
+    subtitle: 'তোমার ভার্সিটি জীবনের আর্থিক সঙ্গী',
+    fullName: 'তোমার নাম',
     email: 'ইমেইল',
     password: 'পাসওয়ার্ড',
-    createAccount: 'স্টুডেন্ট অ্যাকাউন্ট খুলুন',
+    continueEmail: 'ইমেইল দিয়ে লগইন',
+    createAccount: 'অ্যাকাউন্ট খুলুন',
     sendReset: 'রিসেট লিংক পাঠান',
-    forgot: 'পাসওয়ার্ড ভুলে গেছেন?',
-    backToLogin: 'লগইনে ফিরে যান',
-    pleaseWait: 'অপেক্ষা করুন...',
-    privacy: 'সম্পূর্ণ ব্যক্তিগত। আপনার আর্থিক তথ্য শুধু আপনিই দেখতে পারবেন।',
-    signupSuccess: 'অ্যাকাউন্ট তৈরি হয়েছে! ইমেইল কনফার্মেশন চালু থাকলে ইনবক্স চেক করুন।',
-    resetSuccess: 'আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
+    forgot: 'পাসওয়ার্ড ভুলে গেছো?',
+    noAccount: 'অ্যাকাউন্ট নেই?',
+    haveAccount: 'আগেই অ্যাকাউন্ট আছে?',
+    signupLink: 'সাইন আপ',
+    loginLink: 'লগইন',
+    backToLogin: 'লগইনে ফিরে যাও',
+    pleaseWait: 'অপেক্ষা করো...',
+    privacy: 'সম্পূর্ণ ব্যক্তিগত • শুধুমাত্র স্টুডেন্টদের জন্য',
+    signupSuccess: 'অ্যাকাউন্ট তৈরি হয়েছে! ইমেইল কনফার্মেশন চালু থাকলে ইনবক্স চেক করো।',
+    resetSuccess: 'তোমার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
   },
 } as const;
 
@@ -49,17 +65,17 @@ function friendlyAuthError(message: string, lang: 'en' | 'bn'): string {
   const lower = message.toLowerCase();
   if (lower.includes('invalid login credentials')) {
     return lang === 'bn'
-      ? 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+      ? 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। আবার চেষ্টা করো।'
       : 'Wrong email or password. Please check and try again.';
   }
   if (lower.includes('email not confirmed')) {
     return lang === 'bn'
-      ? 'লগইন করার আগে অনুগ্রহ করে আপনার ইমেইল ইনবক্স থেকে অ্যাকাউন্ট কনফার্ম করুন।'
+      ? 'লগইন করার আগে ইনবক্স থেকে ইমেইল কনফার্ম করো।'
       : 'Please confirm your email from your inbox before logging in.';
   }
   if (lower.includes('user already registered')) {
     return lang === 'bn'
-      ? 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।'
+      ? 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করো।'
       : 'An account with this email already exists. Try logging in.';
   }
   return message;
@@ -77,6 +93,12 @@ export function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setMessage(null);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -123,177 +145,182 @@ export function AuthPage() {
     }
   };
 
-  return (
-    <div className="pockent-ambient min-h-[100svh] overscroll-none flex flex-col justify-center px-4 py-4 relative">
-      {/* Top-Right Language Toggle */}
-      <button
-        type="button"
-        onClick={toggleLang}
-        className="absolute top-3.5 right-4 px-3 py-1.5 rounded-xl text-xs font-medium glass-card text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-      >
-        {lang === 'en' ? 'বাংলা' : 'EN'}
-      </button>
+  const heading =
+    mode === 'login' ? copy.welcome : mode === 'signup' ? copy.createTitle : copy.resetTitle;
 
-      <div className="w-full max-w-md mx-auto space-y-4">
-        <div className="text-center space-y-1.5">
-          <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
-            <Wallet className="w-5 h-5" />
+  return (
+    <div className="min-h-[100svh] overscroll-none bg-[#050811] text-slate-50 flex flex-col items-center">
+      <div className="w-full max-w-md min-h-[100svh] flex flex-col justify-between relative">
+        {/* Top-Right Language Toggle */}
+        <button
+          type="button"
+          onClick={toggleLang}
+          className="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-medium bg-black/45 backdrop-blur-md border border-white/15 text-slate-200 hover:bg-black/65 cursor-pointer"
+        >
+          {lang === 'en' ? 'বাংলা' : 'EN'}
+        </button>
+
+        {/* Full-Bleed Hero Banner With Smooth Bottom Fade */}
+        <div className="relative w-full h-60 sm:h-68 overflow-hidden shrink-0">
+          <img
+            src={`${import.meta.env.BASE_URL}login-hero.jpg`}
+            alt="Pockent Student"
+            className="w-full h-full object-cover object-[center_42%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#050811]/45 to-[#050811]" />
+
+          {/* Heading overlapping the fade */}
+          <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              {heading}
+            </h1>
+            <p className="text-xs text-slate-300/85">{copy.subtitle}</p>
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight">Pockent</h1>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)]">{copy.subtitle}</p>
         </div>
 
-        {!isSupabaseConfigured && (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-1.5">
-            <div className="flex items-center gap-2 font-semibold">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Supabase Connection Required</span>
-            </div>
-            <p className="leading-relaxed">
-              Copy <code>.env.example</code> to <code>.env</code> and add{' '}
-              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>.
-            </p>
-          </div>
-        )}
-
-        <Card className="p-5 sm:p-7 space-y-5">
-          {mode === 'reset' ? (
-            <div className="text-center">
-              <h2 className="text-base font-semibold text-[var(--text-main)]">{copy.resetTitle}</h2>
-            </div>
-          ) : (
-            <div className="flex rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] p-1">
-              {(['login', 'signup'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setMode(m);
-                    setError(null);
-                    setMessage(null);
-                  }}
-                  className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
-                    mode === m
-                      ? 'bg-sky-500 text-slate-950 font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                  }`}
-                >
-                  {m === 'login' ? copy.login : copy.signup}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
-              <Input
-                label={copy.fullName}
-                type="text"
-                autoComplete="name"
-                placeholder="e.g. Shahariar Siam"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
+        {/* Cardless Minimal Form */}
+        <div className="flex-1 flex flex-col justify-between px-6 pb-6 pt-3">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {!isSupabaseConfigured && (
+              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env</span>
+              </div>
             )}
 
-            <Input
-              label={copy.email}
-              type="email"
-              autoComplete="email"
-              placeholder="student@university.edu"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+            {mode === 'signup' && (
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  autoComplete="name"
+                  placeholder={copy.fullName}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                />
+              </div>
+            )}
+
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="email"
+                autoComplete="email"
+                placeholder={copy.email}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+              />
+            </div>
 
             {mode !== 'reset' && (
-              <div className="space-y-1.5">
-                <label htmlFor="auth-password" className="block text-xs font-medium text-[var(--text-muted)]">
-                  {copy.password}
-                </label>
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    minLength={6}
-                    required
-                    className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl transition-colors placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:ring-2 focus:ring-sky-400/30 focus:border-sky-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  placeholder={copy.password}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={6}
+                  required
+                  className="w-full min-h-[48px] pl-11 pr-11 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            )}
+
+            {mode === 'login' && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => switchMode('reset')}
+                  className="text-xs text-slate-400 hover:text-sky-400 cursor-pointer"
+                >
+                  {copy.forgot}
+                </button>
               </div>
             )}
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {message && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{message}</span>
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-sky-500/25 hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
+            >
               {loading
                 ? copy.pleaseWait
                 : mode === 'login'
-                  ? copy.login
+                  ? copy.continueEmail
                   : mode === 'signup'
                     ? copy.createAccount
                     : copy.sendReset}
-            </Button>
+            </button>
           </form>
 
-          <div className="text-center">
+          {/* Bottom Switcher & Privacy */}
+          <div className="pt-4 space-y-2.5 text-center">
             {mode === 'login' ? (
+              <p className="text-xs text-slate-400">
+                {copy.noAccount}{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className="font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  {copy.signupLink}
+                </button>
+              </p>
+            ) : mode === 'signup' ? (
+              <p className="text-xs text-slate-400">
+                {copy.haveAccount}{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  {copy.loginLink}
+                </button>
+              </p>
+            ) : (
               <button
                 type="button"
-                onClick={() => {
-                  setMode('reset');
-                  setError(null);
-                  setMessage(null);
-                }}
-                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-              >
-                {copy.forgot}
-              </button>
-            ) : mode === 'reset' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login');
-                  setError(null);
-                  setMessage(null);
-                }}
-                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+                onClick={() => switchMode('login')}
+                className="text-xs font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
               >
                 {copy.backToLogin}
               </button>
-            ) : null}
-          </div>
-        </Card>
+            )}
 
-        <p className="text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{copy.privacy}</span>
-        </p>
+            <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{copy.privacy}</span>
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );
