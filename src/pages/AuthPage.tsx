@@ -24,7 +24,7 @@ const AUTH_COPY = {
     fullName: 'Full name',
     email: 'Email address',
     password: 'Password',
-    continueEmail: 'Continue with Email',
+    continueEmail: 'Log In',
     createAccount: 'Create Student Account',
     sendReset: 'Send Reset Link',
     forgot: 'Forgot password?',
@@ -46,7 +46,7 @@ const AUTH_COPY = {
     fullName: 'তোমার নাম',
     email: 'ইমেইল',
     password: 'পাসওয়ার্ড',
-    continueEmail: 'ইমেইল দিয়ে লগইন',
+    continueEmail: 'লগইন',
     createAccount: 'অ্যাকাউন্ট খুলুন',
     sendReset: 'রিসেট লিংক পাঠান',
     forgot: 'পাসওয়ার্ড ভুলে গেছো?',
@@ -280,16 +280,6 @@ export function AuthPage() {
                     ? copy.createAccount
                     : copy.sendReset}
             </button>
-
-            {mode === 'login' && (
-              <button
-                type="button"
-                onClick={() => switchMode('signup')}
-                className="w-full min-h-[48px] rounded-full bg-white/[0.06] border border-white/12 text-slate-200 text-sm font-medium hover:bg-white/[0.1] active:scale-[0.99] transition-all cursor-pointer"
-              >
-                {copy.createAccount}
-              </button>
-            )}
           </form>
 
           {/* Walking Student Micro-Animation + Bottom Switcher */}
