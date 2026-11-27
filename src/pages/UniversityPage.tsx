@@ -6,6 +6,7 @@ import { Input } from '../components/ui/Input';
 import { ProgressRing } from '../components/ui/ProgressRing';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
+import { computeWaiverSavings } from '../lib/accounting';
 import { formatMoney, parseAmountToPaisa } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import type {
@@ -55,7 +56,14 @@ export function UniversityPage() {
   const [feeTitle, setFeeTitle] = useState('');
   const [feeCategory, setFeeCategory] = useState('Tuition');
   const [feeAmount, setFeeAmount] = useState('');
+  const [feeDueDate, setFeeDueDate] = useState('');
   const [feeInstallments, setFeeInstallments] = useState('3');
+
+  // Add Waiver collapsible form
+  const [showWaiverForm, setShowWaiverForm] = useState(false);
+  const [waiverTitle, setWaiverTitle] = useState('');
+  const [waiverType, setWaiverType] = useState<'percentage' | 'fixed'>('percentage');
+  const [waiverValue, setWaiverValue] = useState('');
 
   // Pay Modal state
   const [payingFee, setPayingFee] = useState<UniversityFee | null>(null);
@@ -140,14 +148,44 @@ export function UniversityPage() {
         category: feeCategory,
         title: feeTitle.trim(),
         expected_amount_paisa: paisa,
+        due_date: feeDueDate || null,
         planned_installments: Number.parseInt(feeInstallments, 10) || 1,
       });
       if (err) throw err;
       setFeeTitle('');
       setFeeAmount('');
+      setFeeDueDate('');
       loadUniversity();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add fee.');
+    }
+  };
+
+  const handleAddWaiver = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user || !program || !waiverTitle.trim()) return;
+    setError(null);
+    try {
+      const val =
+        waiverType === 'percentage'
+          ? Math.min(100, Math.max(0, Number.parseInt(waiverValue, 10) || 0))
+          : parseAmountToPaisa(waiverValue);
+
+      const { error: err } = await supabase.from('scholarships_or_waivers').insert({
+        user_id: user.id,
+        program_id: program.id,
+        semester_id: selectedSemId || null,
+        title: waiverTitle.trim(),
+        waiver_type: waiverType,
+        waiver_value: val,
+      });
+      if (err) throw err;
+      setWaiverTitle('');
+      setWaiverValue('');
+      setShowWaiverForm(false);
+      loadUniversity();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add waiver.');
     }
   };
 
@@ -182,10 +220,14 @@ export function UniversityPage() {
 
   const totalExpected = fees.reduce((acc, f) => acc + f.expected_amount_paisa, 0);
   const totalPaid = payments.reduce((acc, p) => acc + p.amount_paisa, 0);
+  const totalWaiverSaved = waivers.reduce(
+    (acc, w) => acc + computeWaiverSavings(totalExpected, w.waiver_type, w.waiver_value),
+    0
+  );
   const totalRemaining = Math.max(totalExpected - totalPaid, 0);
   const paidPercent = totalExpected > 0 ? Math.round((totalPaid / totalExpected) * 100) : 0;
-
   const activeFees = fees.filter((f) => f.semester_id === selectedSemId);
+  const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
 
   if (loading) {
     return <div className="p-8 text-center text-xs text-[var(--text-muted)]">{t('loading')}</div>;
@@ -283,12 +325,21 @@ export function UniversityPage() {
                   </div>
                 </div>
               </div>
-              {waivers.length > 0 && (
-                <div className="flex items-center gap-1.5 text-xs text-sky-400">
-                  <Award className="w-3.5 h-3.5" />
-                  <span>{waivers.length} active waiver/scholarship</span>
-                </div>
-              )}
+              <div className="flex items-center gap-3 flex-wrap pt-1">
+                {totalWaiverSaved > 0 && (
+                  <span className="inline-flex items-center gap-1 text-xs text-sky-400">
+                    <Award className="w-3.5 h-3.5" />
+                    {t('waiverSaved')}: {formatMoney(totalWaiverSaved, currency)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowWaiverForm((v) => !v)}
+                  className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  + {t('addWaiver')}
+                </button>
+              </div>
             </div>
 
             <ProgressRing
@@ -300,24 +351,57 @@ export function UniversityPage() {
             />
           </Card>
 
+          {showWaiverForm && (
+            <Card className="p-4 space-y-3">
+              <form onSubmit={handleAddWaiver} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input
+                  type="text"
+                  placeholder="Title (e.g. 25% Merit Waiver)"
+                  value={waiverTitle}
+                  onChange={(e) => setWaiverTitle(e.target.value)}
+                  required
+                  className="min-h-[42px] px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
+                />
+                <select
+                  value={waiverType}
+                  onChange={(e) => setWaiverType(e.target.value as 'percentage' | 'fixed')}
+                  className="min-h-[42px] px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
+                >
+                  <option value="percentage" className="bg-slate-900">Percentage (%)</option>
+                  <option value="fixed" className="bg-slate-900">Fixed Amount (৳)</option>
+                </select>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder={waiverType === 'percentage' ? 'e.g. 25' : 'e.g. 10000'}
+                  value={waiverValue}
+                  onChange={(e) => setWaiverValue(e.target.value)}
+                  required
+                  className="min-h-[42px] px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
+                />
+                <Button type="submit" size="sm">
+                  Save Waiver
+                </Button>
+              </form>
+            </Card>
+          )}
+
           {/* Semesters Selector + Quick Add Semester */}
           <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex gap-1.5 flex-wrap">
-                {semesters.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setSelectedSemId(s.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer ${
-                      selectedSemId === s.id
-                        ? 'bg-sky-500 text-slate-950 font-semibold'
-                        : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {s.name}
-                  </button>
-                ))}
-              </div>
+            <div className="flex gap-1.5 flex-wrap">
+              {semesters.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => setSelectedSemId(s.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer ${
+                    selectedSemId === s.id
+                      ? 'bg-sky-500 text-slate-950 font-semibold'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {s.name}
+                </button>
+              ))}
             </div>
 
             <form onSubmit={handleAddSemester} className="flex gap-2">
@@ -340,7 +424,7 @@ export function UniversityPage() {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Add Semester Fee
               </h2>
-              <form onSubmit={handleAddFee} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <form onSubmit={handleAddFee} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
                 <input
                   type="text"
                   placeholder="Title (e.g. Tuition Fee)"
@@ -369,6 +453,13 @@ export function UniversityPage() {
                   required
                   className="min-h-[42px] px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
                 />
+                <input
+                  type="date"
+                  title="Due Date (Optional)"
+                  value={feeDueDate}
+                  onChange={(e) => setFeeDueDate(e.target.value)}
+                  className="min-h-[42px] px-3 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
+                />
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -377,7 +468,7 @@ export function UniversityPage() {
                     placeholder="Inst."
                     value={feeInstallments}
                     onChange={(e) => setFeeInstallments(e.target.value)}
-                    className="w-16 min-h-[42px] px-2.5 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
+                    className="w-14 min-h-[42px] px-2 text-xs bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl text-[var(--text-main)]"
                   />
                   <Button type="submit" size="sm" className="flex-1">
                     Add Fee
@@ -400,17 +491,36 @@ export function UniversityPage() {
                 const feePayments = payments.filter((p) => p.fee_id === fee.id);
                 const paid = feePayments.reduce((acc, p) => acc + p.amount_paisa, 0);
                 const rem = Math.max(fee.expected_amount_paisa - paid, 0);
+                const dueDays =
+                  rem > 0 && fee.due_date
+                    ? Math.round((new Date(fee.due_date).getTime() - todayMs) / 86400000)
+                    : null;
 
                 return (
                   <div key={fee.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-semibold text-[var(--text-main)]">
                           {fee.title}
                         </span>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)]">
                           {fee.category}
                         </span>
+                        {dueDays !== null && (
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-full ${
+                              dueDays <= 3
+                                ? 'bg-rose-500/15 text-rose-300'
+                                : 'bg-amber-500/15 text-amber-300'
+                            }`}
+                          >
+                            {dueDays < 0
+                              ? t('overdue')
+                              : dueDays === 0
+                                ? t('dueToday')
+                                : `${t('dueInDays')} ${dueDays} ${t('daysLabel')}`}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
                         Expected: {formatMoney(fee.expected_amount_paisa, currency)} • Paid:{' '}

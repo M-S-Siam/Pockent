@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Pencil, Search, Trash2 } from 'lucide-react';
+import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
-import { formatMoney } from '../lib/money';
+import { formatMoney, parseAmountToPaisa } from '../lib/money';
 import { supabase } from '../lib/supabase';
 
 interface UnifiedTx {
@@ -12,6 +14,7 @@ interface UnifiedTx {
   kind: 'income' | 'expense' | 'save';
   title: string;
   subtitle: string;
+  noteRaw: string;
   amount_paisa: number;
   date: string;
 }
@@ -25,6 +28,13 @@ export function TransactionsPage() {
   const [filter, setFilter] = useState<'all' | 'income' | 'expense' | 'save'>('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // 1-Tap Edit Modal
+  const [editing, setEditing] = useState<UnifiedTx | null>(null);
+  const [editAmount, setEditAmount] = useState('');
+  const [editNote, setEditNote] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadAll = useCallback(async () => {
     if (!user) return;
@@ -55,6 +65,7 @@ export function TransactionsPage() {
         kind: 'income' as const,
         title: r.source,
         subtitle: r.note || 'Income',
+        noteRaw: r.note || '',
         amount_paisa: r.amount_paisa,
         date: r.occurred_on,
       })),
@@ -64,6 +75,7 @@ export function TransactionsPage() {
         kind: 'expense' as const,
         title: r.description || r.category || 'Quick Expense',
         subtitle: r.category || 'General',
+        noteRaw: r.description || '',
         amount_paisa: r.amount_paisa,
         date: r.occurred_on,
       })),
@@ -73,6 +85,7 @@ export function TransactionsPage() {
         kind: 'save' as const,
         title: r.note || (r.direction === 'to_savings' ? 'Transfer to Savings' : 'Withdrawal'),
         subtitle: 'Internal Transfer',
+        noteRaw: r.note || '',
         amount_paisa: r.amount_paisa,
         date: r.occurred_on,
       })),
@@ -89,6 +102,47 @@ export function TransactionsPage() {
     window.addEventListener('pockent:refresh', handler);
     return () => window.removeEventListener('pockent:refresh', handler);
   }, [loadAll]);
+
+  const startEdit = (item: UnifiedTx) => {
+    setEditing(item);
+    setEditAmount((item.amount_paisa / 100).toString());
+    setEditNote(item.noteRaw);
+    setEditDate(item.date);
+  };
+
+  const handleSaveEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editing || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const paisa = parseAmountToPaisa(editAmount);
+      if (editing.kind === 'income') {
+        await supabase
+          .from('income_transactions')
+          .update({ amount_paisa: paisa, note: editNote.trim() || null, occurred_on: editDate })
+          .eq('id', editing.rawId);
+      } else if (editing.kind === 'expense') {
+        await supabase
+          .from('expense_transactions')
+          .update({
+            amount_paisa: paisa,
+            description: editNote.trim() || null,
+            occurred_on: editDate,
+          })
+          .eq('id', editing.rawId);
+      } else {
+        await supabase
+          .from('savings_transfers')
+          .update({ amount_paisa: paisa, note: editNote.trim() || null, occurred_on: editDate })
+          .eq('id', editing.rawId);
+      }
+      setEditing(null);
+      window.dispatchEvent(new CustomEvent('pockent:refresh'));
+      loadAll();
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleDelete = async (item: UnifiedTx) => {
     if (!window.confirm(t('deleteConfirm'))) return;
@@ -170,7 +224,7 @@ export function TransactionsPage() {
                   {item.date} • {item.subtitle}
                 </p>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 <span
                   className={`text-sm font-semibold tabular-nums ${
                     item.kind === 'income'
@@ -184,17 +238,74 @@ export function TransactionsPage() {
                   {formatMoney(item.amount_paisa, currency)}
                 </span>
                 <button
+                  onClick={() => startEdit(item)}
+                  aria-label="Edit"
+                  className="p-1.5 text-[var(--text-muted)] hover:text-sky-400 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
                   onClick={() => handleDelete(item)}
                   aria-label="Delete"
                   className="p-1.5 text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           ))
         )}
       </Card>
+
+      {/* 1-Tap Edit Modal */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
+        >
+          <Card className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 space-y-4">
+            <h3 className="text-base font-bold text-[var(--text-main)]">{t('editTransaction')}</h3>
+            <form onSubmit={handleSaveEdit} className="space-y-3.5">
+              <Input
+                label={`${t('amount')} (৳)`}
+                type="text"
+                inputMode="decimal"
+                value={editAmount}
+                onChange={(e) => setEditAmount(e.target.value)}
+                required
+              />
+              <Input
+                label={t('noteOptional')}
+                type="text"
+                value={editNote}
+                onChange={(e) => setEditNote(e.target.value)}
+              />
+              <Input
+                label="Date"
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                required
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => setEditing(null)}
+                >
+                  {t('cancel')}
+                </Button>
+                <Button type="submit" className="flex-1" disabled={savingEdit}>
+                  {savingEdit ? 'Saving...' : t('saveChanges')}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

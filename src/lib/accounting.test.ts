@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeBalances, computeDailyClosingBalance } from './accounting';
+import {
+  computeBalances,
+  computeDailyClosingBalance,
+  computeSafeToSpendPerDay,
+  computeSelfReliancePercent,
+  computeWaiverSavings,
+} from './accounting';
 import { formatMoney, parseAmountToPaisa } from './money';
 
 describe('Pockent Financial Accounting Rules', () => {
@@ -70,5 +76,18 @@ describe('Pockent Financial Accounting Rules', () => {
     });
     expect(closing).toBe(2000);
     expect(formatMoney(closing, 'BDT')).toBe('৳20');
+  });
+
+  it('Safe-to-spend per day divides remaining budget across remaining days', () => {
+    const res = computeSafeToSpendPerDay(600000, 150000, new Date('2026-11-16'));
+    expect(res.daysLeft).toBe(15);
+    expect(res.remainingPaisa).toBe(450000);
+    expect(res.perDayPaisa).toBe(30000);
+  });
+
+  it('Self-reliance percent and waiver savings calculate accurately', () => {
+    expect(computeSelfReliancePercent(200000, 500000)).toBe(40);
+    expect(computeWaiverSavings(3000000, 'percentage', 25)).toBe(750000);
+    expect(computeWaiverSavings(3000000, 'fixed', 500000)).toBe(500000);
   });
 });

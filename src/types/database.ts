@@ -11,6 +11,7 @@ export interface UserSettings {
   user_id: string;
   daily_cash_tracking_enabled: boolean;
   default_quick_entry: boolean;
+  monthly_budget_paisa?: number | null;
   updated_at: string;
 }
 

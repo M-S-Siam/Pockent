@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Download, ShieldCheck } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -13,6 +13,7 @@ export function SettingsPage() {
   const { t, lang, toggleLang, theme, toggleTheme } = usePreferences();
 
   const [fullName, setFullName] = useState(profile?.full_name || '');
+  const [monthlyBudget, setMonthlyBudget] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -20,18 +21,44 @@ export function SettingsPage() {
   const [openingCash, setOpeningCash] = useState('');
   const [closingCash, setClosingCash] = useState('');
 
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from('user_settings')
+      .select('monthly_budget_paisa')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.monthly_budget_paisa) {
+          setMonthlyBudget(String(data.monthly_budget_paisa / 100));
+        }
+      });
+  }, [user]);
+
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setSavingProfile(true);
     setStatus(null);
-    await supabase
-      .from('profiles')
-      .update({ full_name: fullName.trim(), updated_at: new Date().toISOString() })
-      .eq('id', user.id);
-    await refreshProfile();
-    setSavingProfile(false);
-    setStatus('Profile updated.');
+    try {
+      const budgetPaisa = monthlyBudget.trim() ? parseAmountToPaisa(monthlyBudget) : null;
+      await Promise.all([
+        supabase
+          .from('profiles')
+          .update({ full_name: fullName.trim(), updated_at: new Date().toISOString() })
+          .eq('id', user.id),
+        supabase
+          .from('user_settings')
+          .upsert({ user_id: user.id, monthly_budget_paisa: budgetPaisa }),
+      ]);
+      await refreshProfile();
+      window.dispatchEvent(new CustomEvent('pockent:refresh'));
+      setStatus('Profile & preferences saved.');
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Failed to save.');
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handleSaveDailyCash = async (e: FormEvent) => {
@@ -112,13 +139,22 @@ export function SettingsPage() {
 
       <Card className="p-5 space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Student Profile
+          Student Profile &amp; Budget
         </h2>
         <form onSubmit={handleSaveProfile} className="space-y-3">
           <Input label="Name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <Input
+            label={t('monthlyBudgetLabel')}
+            hint={t('monthlyBudgetHint')}
+            type="text"
+            inputMode="decimal"
+            placeholder="e.g. 6000"
+            value={monthlyBudget}
+            onChange={(e) => setMonthlyBudget(e.target.value)}
+          />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={savingProfile}>
-              {savingProfile ? 'Saving...' : 'Save Name'}
+              {savingProfile ? 'Saving...' : 'Save Preferences'}
             </Button>
             <Button type="button" size="sm" variant="secondary" onClick={toggleLang}>
               Language: {lang === 'en' ? 'English' : 'বাংলা'}

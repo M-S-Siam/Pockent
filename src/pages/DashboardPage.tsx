@@ -8,6 +8,7 @@ import {
   PiggyBank,
   Receipt,
   Settings,
+  Sparkles,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
@@ -15,7 +16,11 @@ import { Card } from '../components/ui/Card';
 import { ProgressRing } from '../components/ui/ProgressRing';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
-import { computeBalances } from '../lib/accounting';
+import {
+  computeBalances,
+  computeSafeToSpendPerDay,
+  computeSelfReliancePercent,
+} from '../lib/accounting';
 import { formatMoney } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import type { FinancialSummary } from '../types/database';
@@ -54,6 +59,9 @@ export function DashboardPage() {
   const [summary, setSummary] = useState<FinancialSummary>(EMPTY_SUMMARY);
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [weeklyBars, setWeeklyBars] = useState<DayBar[]>([]);
+  const [monthlyBudgetPaisa, setMonthlyBudgetPaisa] = useState<number | null>(null);
+  const [selfReliancePct, setSelfReliancePct] = useState<number>(0);
+  const [nextDueDays, setNextDueDays] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,7 +73,7 @@ export function DashboardPage() {
     setError(null);
 
     try {
-      const [incRes, expRes, savRes, feeRes, payRes] = await Promise.all([
+      const [incRes, expRes, savRes, feeRes, payRes, setRes] = await Promise.all([
         supabase
           .from('income_transactions')
           .select('id, amount_paisa, source, occurred_on')
@@ -81,8 +89,13 @@ export function DashboardPage() {
           .select('id, amount_paisa, direction, note, occurred_on')
           .order('occurred_on', { ascending: false })
           .order('created_at', { ascending: false }),
-        supabase.from('university_fees').select('id, expected_amount_paisa'),
+        supabase.from('university_fees').select('id, expected_amount_paisa, due_date'),
         supabase.from('university_payments').select('fee_id, amount_paisa'),
+        supabase
+          .from('user_settings')
+          .select('monthly_budget_paisa')
+          .eq('user_id', user.id)
+          .maybeSingle(),
       ]);
 
       const firstErr = incRes.error || expRes.error || savRes.error || feeRes.error || payRes.error;
@@ -94,10 +107,26 @@ export function DashboardPage() {
       const fees = feeRes.data || [];
       const pays = payRes.data || [];
 
+      setMonthlyBudgetPaisa(setRes.data?.monthly_budget_paisa ?? null);
+
       const paidByFee = new Map<string, number>();
       for (const p of pays) {
         paidByFee.set(p.fee_id, (paidByFee.get(p.fee_id) || 0) + p.amount_paisa);
       }
+
+      // Find nearest unpaid university fee due date
+      const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+      let nearestDays: number | null = null;
+      for (const f of fees) {
+        const paid = paidByFee.get(f.id) || 0;
+        if (f.expected_amount_paisa > paid && f.due_date) {
+          const diff = Math.round((new Date(f.due_date).getTime() - todayMs) / 86400000);
+          if (nearestDays === null || diff < nearestDays) {
+            nearestDays = diff;
+          }
+        }
+      }
+      setNextDueDays(nearestDays);
 
       const computed = computeBalances({
         incomesPaisa: incomes.map((r) => r.amount_paisa),
@@ -115,12 +144,16 @@ export function DashboardPage() {
       });
 
       const monthPrefix = new Date().toISOString().slice(0, 7);
-      const monthlyIncome = incomes
-        .filter((r) => r.occurred_on.startsWith(monthPrefix))
+      const monthIncomes = incomes.filter((r) => r.occurred_on.startsWith(monthPrefix));
+      const monthlyIncome = monthIncomes.reduce((a, b) => a + b.amount_paisa, 0);
+      const selfEarnedMonth = monthIncomes
+        .filter((r) => r.source !== 'Family Allowance')
         .reduce((a, b) => a + b.amount_paisa, 0);
       const monthlyExpenses = expenses
         .filter((r) => r.occurred_on.startsWith(monthPrefix))
         .reduce((a, b) => a + b.amount_paisa, 0);
+
+      setSelfReliancePct(computeSelfReliancePercent(selfEarnedMonth, monthlyExpenses));
 
       setSummary({
         total_income_paisa: computed.totalIncomePaisa,
@@ -135,7 +168,6 @@ export function DashboardPage() {
         outstanding_university_fees_paisa: computed.outstandingUniversityFeesPaisa,
       });
 
-      // Last 7 days spending bars
       const bars: DayBar[] = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
@@ -200,6 +232,11 @@ export function DashboardPage() {
 
   const maxBar = Math.max(...weeklyBars.map((b) => b.amount), 1);
 
+  const safeGuide =
+    monthlyBudgetPaisa && monthlyBudgetPaisa > 0
+      ? computeSafeToSpendPerDay(monthlyBudgetPaisa, summary.monthly_expenses_paisa)
+      : null;
+
   return (
     <div className="space-y-4">
       {/* Hero Greeting Card with Glowing Sparkline */}
@@ -223,7 +260,6 @@ export function DashboardPage() {
           </span>
         </div>
 
-        {/* Subtle glowing wave line */}
         <svg viewBox="0 0 320 44" className="w-full h-10 mt-2 opacity-80" preserveAspectRatio="none">
           <defs>
             <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -275,6 +311,34 @@ export function DashboardPage() {
         />
       </Card>
 
+      {/* Subtle Smart Insights (Only shown when relevant, zero clutter) */}
+      {(safeGuide || selfReliancePct > 0) && (
+        <Card className="px-4 py-3 space-y-1.5 text-xs">
+          {safeGuide && (
+            <div className="flex items-center gap-2 text-sky-300">
+              <Sparkles className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+              <span>
+                {t('safeToSpendPrefix')}{' '}
+                <strong className="tabular-nums text-[var(--text-main)]">
+                  {formatMoney(safeGuide.perDayPaisa, currency)}
+                </strong>{' '}
+                {t('safeToSpendSuffix')} {safeGuide.daysLeft} {t('daysLabel')}
+              </span>
+            </div>
+          )}
+          {selfReliancePct > 0 && (
+            <div className="flex items-center gap-2 text-emerald-300">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+              <span>
+                {t('selfReliancePrefix')}{' '}
+                <strong className="tabular-nums text-[var(--text-main)]">{selfReliancePct}%</strong>{' '}
+                {t('selfRelianceSuffix')}
+              </span>
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* 2-Column Bento: This Month + Upcoming Uni Fees */}
       <div className="grid grid-cols-2 gap-3.5">
         <Card className="p-4 space-y-2">
@@ -310,7 +374,19 @@ export function DashboardPage() {
           <div className="text-xl font-bold text-amber-300 tabular-nums">
             {loading ? '—' : formatMoney(summary.outstanding_university_fees_paisa, currency)}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)]">{t('unpaidDues')}</div>
+          <div className="text-[11px] text-[var(--text-muted)]">
+            {nextDueDays !== null ? (
+              <span className={nextDueDays <= 3 ? 'text-rose-400 font-medium' : 'text-amber-300/90'}>
+                {nextDueDays < 0
+                  ? t('overdue')
+                  : nextDueDays === 0
+                    ? t('dueToday')
+                    : `${t('dueInDays')} ${nextDueDays} ${t('daysLabel')}`}
+              </span>
+            ) : (
+              t('unpaidDues')
+            )}
+          </div>
         </Card>
       </div>
 
@@ -318,8 +394,10 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-main)]">Weekly Spending</span>
-            <span className="text-[11px] text-[var(--text-muted)]">Last 7 Days</span>
+            <span className="text-xs font-semibold text-[var(--text-main)]">
+              {t('weeklySpending')}
+            </span>
+            <span className="text-[11px] text-[var(--text-muted)]">{t('last7Days')}</span>
           </div>
 
           <div className="h-28 flex items-end justify-between gap-2 pt-4">
@@ -381,7 +459,7 @@ export function DashboardPage() {
             onClick={() => navigate('/transactions')}
             className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
           >
-            View All
+            {t('viewAll')}
           </button>
         </div>
 
