@@ -210,26 +210,26 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
             }}
           >
             <path
-              d="M 0,16 L 1380,16 C 1418,16 1432,58 1500,58 C 1568,58 1582,16 1620,16 L 3000,16 L 3000,80 L 0,80 Z"
+              d="M 0,10 L 1385,10 C 1422,10 1434,64 1500,64 C 1566,64 1578,10 1615,10 L 3000,10 L 3000,80 L 0,80 Z"
               fill={theme === 'dark' ? '#0d1526' : '#ffffff'}
               stroke="none"
             />
           </svg>
         </div>
 
-        {/* Floating Glowing Orb Nestled Inside the Notch */}
+        {/* Floating Glowing Orb Flush With Bar Top */}
         <div
-          className="absolute top-[2px] left-0 w-1/5 flex justify-center pointer-events-none"
+          className="absolute top-[9px] left-0 w-1/5 flex justify-center pointer-events-none"
           style={{
             transform: `translateX(${activeTabIndex * 100}%)`,
             transition: 'transform 380ms cubic-bezier(0.34, 1.35, 0.64, 1)',
           }}
         >
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-[0_6px_22px_rgba(56,189,248,0.5)] border border-white/25" />
+          <div className="w-11 h-11 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-[0_4px_18px_rgba(56,189,248,0.45)] border border-white/20" />
         </div>
 
         {/* 5 Interactive Tab Buttons */}
-        <div className="relative z-10 grid grid-cols-5 h-full items-center pt-[16px]">
+        <div className="relative z-10 grid grid-cols-5 h-full items-center pt-[10px]">
           {[
             { idx: 0, label: t('navHome'), icon: Home, onClick: () => navigate('/') },
             { idx: 1, label: t('navHistory'), icon: ArrowLeftRight, onClick: () => navigate('/transactions') },
@@ -250,7 +250,7 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
                 <Icon
                   className={`w-5 h-5 transition-all duration-300 ${
                     isActive
-                      ? ' -translate-y-[20px] text-white scale-110 drop-shadow-sm'
+                      ? '-translate-y-[12px] text-white scale-105 drop-shadow-sm'
                       : 'text-[var(--text-muted)]'
                   }`}
                 />
