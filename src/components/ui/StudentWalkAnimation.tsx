@@ -112,39 +112,23 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           {/* Back Arm reaching forward to hold laptop */}
           <path d="M100 26 Q106 32 114 31" />
 
-          {/* Sleek Blue Backpack with top loop, flap & front pocket */}
+          {/* Simple, small university backpack + 2 shoulder straps */}
           <path
-            d="M93 23 C93 20.5 96 20.5 96 23"
-            stroke="#38bdf8"
-            strokeWidth="1.5"
-          />
-          <rect
-            x="90"
-            y="23"
-            width="8.5"
-            height="14.5"
-            rx="2.5"
+            d="M99 24 C92 24 91 27 91 32 C91 35 93 36 98 36 Z"
             fill="rgba(56, 189, 248, 0.16)"
             stroke="#38bdf8"
             strokeWidth="1.7"
           />
-          {/* Top flap & front pocket */}
-          <path d="M90 28 L98.5 28" stroke="#38bdf8" strokeWidth="1.4" />
-          <rect
-            x="88.5"
-            y="30.5"
-            width="3.5"
-            height="5"
-            rx="1"
-            fill="#0b1222"
-            stroke="#38bdf8"
-            strokeWidth="1.3"
-          />
-          {/* Shoulder strap wrapping over shoulder */}
           <path
-            d="M97.5 24 Q103 24 102 31 Q100 36 97.5 37"
+            d="M98 24 Q103 24 102 30 Q101 34 97 35"
             stroke="#38bdf8"
-            strokeWidth="1.5"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M97 25 Q101 25 100 30 Q99 34 96 35"
+            stroke="#38bdf8"
+            strokeWidth="1.2"
+            opacity="0.75"
           />
 
           {/* Slightly curved natural torso leaning forward */}
