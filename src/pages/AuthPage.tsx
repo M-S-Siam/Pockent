@@ -161,13 +161,13 @@ export function AuthPage() {
         </button>
 
         {/* Full-Bleed Hero Banner With Smooth Bottom Fade */}
-        <div className="relative w-full h-60 sm:h-68 overflow-hidden shrink-0">
+        <div className="relative w-full h-[37svh] min-h-[250px] max-h-[340px] overflow-hidden shrink-0">
           <img
             src={`${import.meta.env.BASE_URL}login-hero.jpg`}
             alt="Pockent Student"
-            className="w-full h-full object-cover object-[center_42%]"
+            className="w-full h-full object-cover object-[center_45%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#050811]/45 to-[#050811]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-[#050811]/45 to-[#050811]" />
 
           {/* Heading overlapping the fade */}
           <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
@@ -179,7 +179,7 @@ export function AuthPage() {
         </div>
 
         {/* Cardless Minimal Form */}
-        <div className="flex-1 flex flex-col justify-between px-6 pb-6 pt-3">
+        <div className="flex-1 flex flex-col justify-evenly px-6 pb-5 pt-2">
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {!isSupabaseConfigured && (
               <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
@@ -279,6 +279,16 @@ export function AuthPage() {
                     ? copy.createAccount
                     : copy.sendReset}
             </button>
+
+            {mode === 'login' && (
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className="w-full min-h-[48px] rounded-full bg-white/[0.06] border border-white/12 text-slate-200 text-sm font-medium hover:bg-white/[0.1] active:scale-[0.99] transition-all cursor-pointer"
+              >
+                {copy.createAccount}
+              </button>
+            )}
           </form>
 
           {/* Bottom Switcher & Privacy */}
