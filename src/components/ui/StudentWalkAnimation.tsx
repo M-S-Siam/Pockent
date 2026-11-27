@@ -112,10 +112,10 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           {/* Back Arm reaching forward to hold laptop */}
           <path d="M100 26 Q106 32 114 31" />
 
-          {/* Sleek Backpack with top loop, flap & front pocket */}
+          {/* Sleek Blue Backpack with top loop, flap & front pocket */}
           <path
             d="M93 23 C93 20.5 96 20.5 96 23"
-            stroke="#e2e8f0"
+            stroke="#38bdf8"
             strokeWidth="1.5"
           />
           <rect
@@ -124,8 +124,8 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
             width="8.5"
             height="14.5"
             rx="2.5"
-            fill="#0b1222"
-            stroke="#e2e8f0"
+            fill="rgba(56, 189, 248, 0.16)"
+            stroke="#38bdf8"
             strokeWidth="1.7"
           />
           {/* Top flap & front pocket */}
@@ -143,7 +143,7 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           {/* Shoulder strap wrapping over shoulder */}
           <path
             d="M97.5 24 Q103 24 102 31 Q100 36 97.5 37"
-            stroke="#e2e8f0"
+            stroke="#38bdf8"
             strokeWidth="1.5"
           />
 
