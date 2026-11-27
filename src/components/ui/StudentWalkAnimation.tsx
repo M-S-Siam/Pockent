@@ -112,20 +112,20 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           {/* Back Arm reaching forward to hold laptop */}
           <path d="M100 26 Q106 32 114 31" />
 
-          {/* Simple, small university backpack + 2 shoulder straps */}
+          {/* Simple, small university backpack with slight gap + 2 shoulder straps */}
           <path
-            d="M99 24 C92 24 91 27 91 32 C91 35 93 36 98 36 Z"
+            d="M96.5 24 C89.5 24 88.5 27 88.5 32 C88.5 35 90.5 36 95.5 36 Z"
             fill="rgba(56, 189, 248, 0.16)"
             stroke="#38bdf8"
             strokeWidth="1.7"
           />
           <path
-            d="M98 24 Q103 24 102 30 Q101 34 97 35"
+            d="M96 24.5 Q102.5 24 102 30 Q100.5 34.5 95.5 35.5"
             stroke="#38bdf8"
             strokeWidth="1.4"
           />
           <path
-            d="M97 25 Q101 25 100 30 Q99 34 96 35"
+            d="M95.5 25.5 Q100.5 25 100 30 Q99 34 95 35"
             stroke="#38bdf8"
             strokeWidth="1.2"
             opacity="0.75"
