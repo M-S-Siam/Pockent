@@ -77,3 +77,18 @@ html.light .glass-card {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45) !important;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: rgba(15, 23, 42, 0.75) !important;
+  box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.25) !important;
+}
