@@ -279,19 +279,21 @@ export function AuthPage() {
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-sky-500/25 hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer"
-            >
-              {loading
-                ? copy.pleaseWait
-                : mode === 'login'
-                  ? copy.continueEmail
-                  : mode === 'signup'
-                    ? copy.createAccount
-                    : copy.sendReset}
-            </button>
+            <div className="pt-1 flex justify-center">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-56 min-h-[44px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {loading
+                  ? copy.pleaseWait
+                  : mode === 'login'
+                    ? copy.continueEmail
+                    : mode === 'signup'
+                      ? copy.createAccount
+                      : copy.sendReset}
+              </button>
+            </div>
           </form>
 
           {/* Walking Student Micro-Animation + Bottom Switcher */}
