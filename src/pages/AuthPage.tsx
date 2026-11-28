@@ -6,8 +6,8 @@ import {
   EyeOff,
   Lock,
   Mail,
-  ShieldCheck,
   User,
+  X,
 } from 'lucide-react';
 import { usePreferences } from '../contexts/LanguageContext';
 import { StudentWalkAnimation } from '../components/ui/StudentWalkAnimation';
@@ -34,7 +34,10 @@ const AUTH_COPY = {
     loginLink: 'Log In',
     backToLogin: 'Back to Log In',
     pleaseWait: 'Please wait...',
-    privacy: 'Private by design • Student-only',
+    agreePrefix: "By continuing, you agree to Pockent's",
+    termsLabel: 'Terms',
+    andWord: '&',
+    privacyLabel: 'Privacy Policy',
     signupSuccess: 'Welcome to Pockent! We’ve sent a verification link to your email.',
     resetSuccess: 'Password reset instructions sent to your email.',
   },
@@ -56,7 +59,10 @@ const AUTH_COPY = {
     loginLink: 'লগইন',
     backToLogin: 'লগইনে ফিরে যাও',
     pleaseWait: 'অপেক্ষা করো...',
-    privacy: 'সম্পূর্ণ ব্যক্তিগত • শুধুমাত্র স্টুডেন্টদের জন্য',
+    agreePrefix: 'চালিয়ে যাওয়ার মাধ্যমে তুমি Pockent-এর',
+    termsLabel: 'শর্তাবলি',
+    andWord: 'ও',
+    privacyLabel: 'প্রাইভেসি নীতিমালায় সম্মত হচ্ছো',
     signupSuccess: 'Pockent-এ স্বাগতম! তোমার ইমেইলে একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে।',
     resetSuccess: 'তোমার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
   },
@@ -94,6 +100,7 @@ export function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -341,13 +348,57 @@ export function AuthPage() {
               </button>
             )}
 
-            <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{copy.privacy}</span>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {copy.agreePrefix}{' '}
+              <button
+                type="button"
+                onClick={() => setLegalModal('terms')}
+                className="text-slate-200 underline underline-offset-2 hover:text-sky-400 cursor-pointer"
+              >
+                {copy.termsLabel}
+              </button>{' '}
+              {copy.andWord}{' '}
+              <button
+                type="button"
+                onClick={() => setLegalModal('privacy')}
+                className="text-slate-200 underline underline-offset-2 hover:text-sky-400 cursor-pointer"
+              >
+                {copy.privacyLabel}
+              </button>
+              .
             </p>
           </div>
         </div>
       </div>
+
+      {legalModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLegalModal(null);
+          }}
+        >
+          <div className="w-full max-w-sm glass-card rounded-3xl p-5 space-y-3 text-left">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">
+                {legalModal === 'terms' ? 'Terms of Use' : 'Privacy Policy'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {legalModal === 'terms'
+                ? 'Pockent is a free student financial companion. You own all records you enter and can export or delete your data anytime.'
+                : 'Your financial records are strictly private to your account using PostgreSQL Row Level Security. We never share, sell, or expose your data to parents or third parties.'}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
