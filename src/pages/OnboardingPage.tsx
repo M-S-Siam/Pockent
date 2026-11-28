@@ -1,20 +1,35 @@
 import { useState, type FormEvent } from 'react';
 import { GraduationCap, Wallet } from 'lucide-react';
-import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
+import { usePreferences } from '../contexts/LanguageContext';
 import { supabase } from '../lib/supabase';
+
+const DEGREE_TYPES = [
+  'B.Sc.',
+  'B.B.A.',
+  'B.A.',
+  'B.S.S.',
+  'B.Com.',
+  'LL.B.',
+  'M.Sc.',
+  'M.B.A.',
+  'M.A.',
+  'Diploma / Other',
+];
 
 export function OnboardingPage() {
   const { user, profile, refreshProfile } = useAuth();
+  const { lang, toggleLang } = usePreferences();
+
   const [fullName, setFullName] = useState(profile?.full_name || '');
   const [currency, setCurrency] = useState(profile?.currency || 'BDT');
   const [universityName, setUniversityName] = useState('');
   const [department, setDepartment] = useState('');
-  const [programName, setProgramName] = useState('');
+  const [degreeType, setDegreeType] = useState('B.Sc.');
   const [durationYears, setDurationYears] = useState('4');
-  const [semesterStructure, setSemesterStructure] = useState('Tri-semester');
+  const [semesterStructure, setSemesterStructure] = useState('Bi-semester');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,8 +37,17 @@ export function OnboardingPage() {
     e.preventDefault();
     if (!user) return;
     setError(null);
-    setLoading(true);
 
+    if (!universityName.trim()) {
+      setError(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে তোমার বিশ্ববিদ্যালয়ের নাম লিখো।'
+          : 'Please enter your university name.'
+      );
+      return;
+    }
+
+    setLoading(true);
     try {
       const { error: profileError } = await supabase.from('profiles').upsert({
         id: user.id,
@@ -35,17 +59,15 @@ export function OnboardingPage() {
 
       if (profileError) throw profileError;
 
-      if (universityName.trim()) {
-        const { error: progError } = await supabase.from('academic_programs').insert({
-          user_id: user.id,
-          university_name: universityName.trim(),
-          department: department.trim(),
-          program_name: programName.trim() || 'Undergraduate',
-          duration_years: Number.parseInt(durationYears, 10) || 4,
-          semester_structure: semesterStructure,
-        });
-        if (progError) throw progError;
-      }
+      const { error: progError } = await supabase.from('academic_programs').insert({
+        user_id: user.id,
+        university_name: universityName.trim(),
+        department: department.trim(),
+        program_name: degreeType,
+        duration_years: Number.parseInt(durationYears, 10) || 4,
+        semester_structure: semesterStructure,
+      });
+      if (progError) throw progError;
 
       await refreshProfile();
     } catch (err) {
@@ -56,26 +78,36 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="pockent-ambient min-h-screen flex flex-col justify-center px-4 py-10">
-      <div className="w-full max-w-lg mx-auto space-y-6">
-        <div className="text-center space-y-2">
+    <div className="pockent-ambient min-h-[100svh] flex flex-col justify-center px-4 py-6 relative">
+      <button
+        type="button"
+        onClick={toggleLang}
+        className="absolute top-4 right-4 px-3 py-1.5 rounded-full text-xs font-medium glass-card text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+      >
+        {lang === 'en' ? 'বাংলা' : 'EN'}
+      </button>
+
+      <div className="w-full max-w-lg mx-auto space-y-5">
+        <div className="text-center space-y-1.5">
           <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
             <Wallet className="w-5 h-5" />
           </div>
           <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight">
-            Welcome to Pockent
+            {lang === 'bn' ? 'Pockent-এ স্বাগতম' : 'Welcome to Pockent'}
           </h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            Let&apos;s set up your profile in under a minute.
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+            {lang === 'bn'
+              ? 'তোমার একাডেমিক প্রোফাইলটি সেট করে নাও।'
+              : 'Set up your student profile to get started.'}
           </p>
         </div>
 
-        <Card className="p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
+        <Card className="p-5 sm:p-7">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Your Name"
+              label={lang === 'bn' ? 'তোমার নাম' : 'Your Name'}
               type="text"
-              placeholder="e.g. Shahariar Siam"
+              placeholder={lang === 'bn' ? 'তোমার পুরো নাম লিখো' : 'Enter your full name'}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
@@ -83,7 +115,7 @@ export function OnboardingPage() {
 
             <div className="space-y-1.5">
               <label htmlFor="currency" className="block text-xs font-medium text-[var(--text-muted)]">
-                Primary Currency
+                {lang === 'bn' ? 'কারেন্সি' : 'Primary Currency'}
               </label>
               <select
                 id="currency"
@@ -96,41 +128,53 @@ export function OnboardingPage() {
               </select>
             </div>
 
-            <div className="pt-3 border-t border-[var(--border-glass)] space-y-4">
+            <div className="pt-3 border-t border-[var(--border-glass)] space-y-3.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
                 <GraduationCap className="w-4 h-4 text-sky-400" />
-                <span>University Details (Optional)</span>
+                <span>{lang === 'bn' ? 'বিশ্ববিদ্যালয়ের তথ্য' : 'University Details'}</span>
               </div>
 
               <Input
-                label="University Name"
+                label={lang === 'bn' ? 'বিশ্ববিদ্যালয়ের নাম' : 'University Name'}
                 type="text"
-                placeholder="e.g. AIUB, BRACU, NSU, Daffodil..."
+                placeholder={lang === 'bn' ? 'তোমার বিশ্ববিদ্যালয়ের নাম লিখো' : 'Enter your university name'}
                 value={universityName}
                 onChange={(e) => setUniversityName(e.target.value)}
+                required
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
-                  label="Department"
+                  label={lang === 'bn' ? 'ডিপার্টমেন্ট (ঐচ্ছিক)' : 'Department (Optional)'}
                   type="text"
-                  placeholder="e.g. CSE / EEE"
+                  placeholder={lang === 'bn' ? 'ডিপার্টমেন্টের নাম' : 'Enter department'}
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                 />
-                <Input
-                  label="Program"
-                  type="text"
-                  placeholder="e.g. B.Sc. Engineering"
-                  value={programName}
-                  onChange={(e) => setProgramName(e.target.value)}
-                />
+
+                <div className="space-y-1.5">
+                  <label htmlFor="degree-type" className="block text-xs font-medium text-[var(--text-muted)]">
+                    {lang === 'bn' ? 'ডিগ্রি' : 'Degree Type'}
+                  </label>
+                  <select
+                    id="degree-type"
+                    value={degreeType}
+                    onChange={(e) => setDegreeType(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
+                  >
+                    {DEGREE_TYPES.map((d) => (
+                      <option key={d} value={d} className="bg-slate-900">
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
                   <label htmlFor="duration" className="block text-xs font-medium text-[var(--text-muted)]">
-                    Degree Duration
+                    {lang === 'bn' ? 'মেয়াদ' : 'Degree Duration'}
                   </label>
                   <select
                     id="duration"
@@ -139,15 +183,16 @@ export function OnboardingPage() {
                     className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
                     <option value="4" className="bg-slate-900">4 Years</option>
-                    <option value="3" className="bg-slate-900">3 Years</option>
                     <option value="5" className="bg-slate-900">5 Years</option>
+                    <option value="3" className="bg-slate-900">3 Years</option>
                     <option value="2" className="bg-slate-900">2 Years (Masters)</option>
+                    <option value="1" className="bg-slate-900">1 Year (Masters)</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
                   <label htmlFor="structure" className="block text-xs font-medium text-[var(--text-muted)]">
-                    Semester Structure
+                    {lang === 'bn' ? 'সেমিস্টার পদ্ধতি' : 'Semester Structure'}
                   </label>
                   <select
                     id="structure"
@@ -155,8 +200,9 @@ export function OnboardingPage() {
                     onChange={(e) => setSemesterStructure(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
-                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3 / year)</option>
                     <option value="Bi-semester" className="bg-slate-900">Bi-semester (2 / year)</option>
+                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3 / year)</option>
+                    <option value="Yearly" className="bg-slate-900">Yearly / Annual</option>
                     <option value="Custom" className="bg-slate-900">Custom</option>
                   </select>
                 </div>
@@ -169,9 +215,21 @@ export function OnboardingPage() {
               </p>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Saving...' : 'Continue to Dashboard'}
-            </Button>
+            <div className="pt-1 flex justify-center">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full sm:w-64 min-h-[46px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {loading
+                  ? lang === 'bn'
+                    ? 'সেভ হচ্ছে...'
+                    : 'Saving...'
+                  : lang === 'bn'
+                    ? 'ড্যাশবোর্ডে যাও'
+                    : 'Continue to Dashboard'}
+              </button>
+            </div>
           </form>
         </Card>
       </div>
