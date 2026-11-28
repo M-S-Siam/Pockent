@@ -112,24 +112,22 @@ export function StudentWalkAnimation({ caption }: { caption?: string }) {
           {/* Back Arm reaching forward to hold laptop */}
           <path d="M100 26 Q106 32 114 31" />
 
-          {/* Simple, small university backpack with slight gap + 2 shoulder straps */}
-          <path
-            d="M96.5 24 C89.5 24 88.5 27 88.5 32 C88.5 35 90.5 36 95.5 36 Z"
-            fill="rgba(56, 189, 248, 0.16)"
-            stroke="#38bdf8"
-            strokeWidth="1.7"
-          />
-          <path
-            d="M96 24.5 Q102.5 24 102 30 Q100.5 34.5 95.5 35.5"
-            stroke="#38bdf8"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M95.5 25.5 Q100.5 25 100 30 Q99 34 95 35"
-            stroke="#38bdf8"
-            strokeWidth="1.2"
-            opacity="0.75"
-          />
+          {/* Iconic tilted university backpack + handle, pocket line & straps */}
+          <g transform="rotate(-8 93 30)">
+            {/* Top carry handle */}
+            <path d="M90.5 22 C90.5 19.8 93.5 19.8 93.5 22" stroke="#38bdf8" strokeWidth="1.4" />
+            {/* Backpack silhouette */}
+            <path
+              d="M95.5 22 L90 22 C87.5 22 86.5 24 86.5 26.5 L86.5 34.5 C86.5 36.5 88 38 90 38 L95.5 38 Z"
+              fill="rgba(56, 189, 248, 0.2)"
+              stroke="#38bdf8"
+              strokeWidth="1.6"
+            />
+            {/* Front pocket zipper line */}
+            <path d="M86.5 30.5 L92.5 30.5" stroke="#38bdf8" strokeWidth="1.4" />
+          </g>
+          {/* Straps connecting backpack to shoulder & waist */}
+          <path d="M96 23.5 Q102 23.5 101 29.5 Q100 34 95.5 36" stroke="#38bdf8" strokeWidth="1.4" />
 
           {/* Slightly curved natural torso leaning forward */}
           <path d="M101 21 Q102 32 98 42" />
