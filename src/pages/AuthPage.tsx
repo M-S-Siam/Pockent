@@ -353,7 +353,7 @@ export function AuthPage() {
               <button
                 type="button"
                 onClick={() => setLegalModal('terms')}
-                className="text-slate-200 underline underline-offset-2 hover:text-sky-400 cursor-pointer"
+                className="text-slate-200 font-medium hover:text-sky-400 cursor-pointer"
               >
                 {copy.termsLabel}
               </button>{' '}
@@ -361,11 +361,10 @@ export function AuthPage() {
               <button
                 type="button"
                 onClick={() => setLegalModal('privacy')}
-                className="text-slate-200 underline underline-offset-2 hover:text-sky-400 cursor-pointer"
+                className="text-slate-200 font-medium hover:text-sky-400 cursor-pointer"
               >
                 {copy.privacyLabel}
               </button>
-              .
             </p>
           </div>
         </div>
