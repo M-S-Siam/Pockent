@@ -207,75 +207,17 @@ export function AuthPage() {
           </div>
         </div>
 
-        {/* Cardless Minimal Form with Flowing Silk-Ribbon Backdrop */}
+        {/* Cardless Minimal Form with 3D Obsidian Glass Backdrop */}
         <div className="flex-1 flex flex-col justify-evenly px-6 pb-5 pt-2 relative overflow-hidden">
-          {/* Flowing Glowing Silk-Ribbon Pattern (non-interactive) */}
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <div className="absolute -top-8 -right-12 w-56 h-56 rounded-full bg-sky-500/10 blur-3xl" />
-            <div className="absolute bottom-4 -left-12 w-52 h-52 rounded-full bg-orange-500/10 blur-3xl" />
-            <svg
-              viewBox="0 0 400 500"
-              preserveAspectRatio="none"
-              className="w-full h-full opacity-50"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="pk-ribbon-1" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
-                  <stop offset="35%" stopColor="#38bdf8" stopOpacity="0.85" />
-                  <stop offset="68%" stopColor="#818cf8" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#c084fc" stopOpacity="0" />
-                </linearGradient>
-                <linearGradient id="pk-ribbon-2" x1="100%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#fb923c" stopOpacity="0" />
-                  <stop offset="45%" stopColor="#fb923c" stopOpacity="0.75" />
-                  <stop offset="75%" stopColor="#a855f7" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                </linearGradient>
-                <filter id="pk-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="6" result="blur" />
-                </filter>
-              </defs>
-
-              {/* Soft glow under-strokes */}
-              <path
-                d="M 420 20 C 290 95, 340 245, 165 325 C 40 382, -20 435, -30 510"
-                fill="none"
-                stroke="url(#pk-ribbon-1)"
-                strokeWidth="12"
-                filter="url(#pk-glow)"
-                opacity="0.55"
-              />
-              <path
-                d="M 410 155 C 275 215, 295 345, 120 410 C 30 442, -10 475, -25 510"
-                fill="none"
-                stroke="url(#pk-ribbon-2)"
-                strokeWidth="10"
-                filter="url(#pk-glow)"
-                opacity="0.45"
-              />
-
-              {/* Crisp razor-sharp silk highlights */}
-              <path
-                d="M 420 20 C 290 95, 340 245, 165 325 C 40 382, -20 435, -30 510"
-                fill="none"
-                stroke="url(#pk-ribbon-1)"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M 425 46 C 305 118, 348 260, 178 338 C 58 394, 0 445, -15 512"
-                fill="none"
-                stroke="url(#pk-ribbon-1)"
-                strokeWidth="0.7"
-                opacity="0.55"
-              />
-              <path
-                d="M 410 155 C 275 215, 295 345, 120 410 C 30 442, -10 475, -25 510"
-                fill="none"
-                stroke="url(#pk-ribbon-2)"
-                strokeWidth="1.2"
-              />
-            </svg>
+            <img
+              src={`${import.meta.env.BASE_URL}login-bg.jpg`}
+              alt=""
+              decoding="sync"
+              fetchPriority="high"
+              className="w-full h-full object-cover object-center opacity-60"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#050811] via-transparent to-[#050811]/45" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5 relative z-10">

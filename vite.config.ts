@@ -12,7 +12,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'login-hero.jpg'],
+      includeAssets: ['icon.svg', 'login-hero.jpg', 'login-bg.jpg'],
       manifest: {
         name: 'Pockent — Student Financial Companion',
         short_name: 'Pockent',
