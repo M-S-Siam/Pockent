@@ -166,9 +166,9 @@ export function AuthPage() {
           <img
             src={`${import.meta.env.BASE_URL}login-hero.jpg`}
             alt="Pockent Student"
-            className="w-full h-full object-cover object-[center_45%]"
+            className="w-full h-full object-cover object-[center_45%] contrast-[1.06] saturate-[1.12]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-[#050811]/45 to-[#050811]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent from-45% via-[#050811]/60 via-78% to-[#050811]" />
 
           {/* Heading overlapping the fade */}
           <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
