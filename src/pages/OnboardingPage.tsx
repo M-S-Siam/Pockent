@@ -202,7 +202,7 @@ export function OnboardingPage() {
                     value={semesterStructure}
                     id="structure"
                     onChange={(e) => setSemesterStructure(e.target.value)}
-                    className="w-full min-h-[42px] px-3 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
+                    className="w-full min-h-[42px] px-2.5 py-2 text-xs sm:text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
                     <option value="Bi-semester" className="bg-slate-900">Bi-semester (2/yr)</option>
                     <option value="Tri-semester" className="bg-slate-900">Tri-semester (3/yr)</option>
