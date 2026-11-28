@@ -17,7 +17,7 @@ type AuthMode = 'login' | 'signup' | 'reset';
 
 const AUTH_COPY = {
   en: {
-    welcome: 'Welcome back',
+    welcome: 'Welcome Back',
     createTitle: 'Create account',
     resetTitle: 'Reset password',
     subtitle: 'Your university financial companion',
@@ -172,9 +172,21 @@ export function AuthPage() {
 
           {/* Heading overlapping the fade */}
           <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              {heading}
-            </h1>
+            {mode === 'login' && lang === 'en' ? (
+              <h1
+                style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic' }}
+                className="text-3xl sm:text-4xl font-bold tracking-tight text-white"
+              >
+                Welcome{' '}
+                <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
+                  Back
+                </span>
+              </h1>
+            ) : (
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                {heading}
+              </h1>
+            )}
             <p className="text-xs text-slate-300/85">{copy.subtitle}</p>
           </div>
         </div>
