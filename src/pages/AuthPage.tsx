@@ -187,7 +187,7 @@ export function AuthPage() {
                 {heading}
               </h1>
             )}
-            <p className="text-xs text-slate-300/85">{copy.subtitle}</p>
+            <p className="text-xs font-medium text-amber-300/90 tracking-wide">{copy.subtitle}</p>
           </div>
         </div>
 
