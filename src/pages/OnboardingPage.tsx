@@ -87,23 +87,23 @@ export function OnboardingPage() {
         {lang === 'en' ? 'বাংলা' : 'EN'}
       </button>
 
-      <div className="w-full max-w-lg mx-auto space-y-2.5">
-        <div className="text-center space-y-1">
-          <div className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
-            <Wallet className="w-4 h-4" />
+      <div className="w-full max-w-lg mx-auto space-y-4">
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
+            <Wallet className="w-5 h-5" />
           </div>
-          <h1 className="text-lg sm:text-xl font-bold text-[var(--text-main)] tracking-tight">
+          <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight">
             {lang === 'bn' ? 'Pockent-এ স্বাগতম' : 'Welcome to Pockent'}
           </h1>
-          <p className="text-[11px] sm:text-xs text-[var(--text-muted)]">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             {lang === 'bn'
               ? 'তোমার একাডেমিক প্রোফাইলটি সেট করে নাও।'
               : 'Set up your student profile to get started.'}
           </p>
         </div>
 
-        <Card className="p-4 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-2.5">
+        <Card className="p-5 sm:p-7">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <Input
               label={lang === 'bn' ? 'তোমার নাম' : 'Your Name'}
               type="text"
@@ -111,10 +111,10 @@ export function OnboardingPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              className="!min-h-[38px] !py-1.5"
+              className="!min-h-[42px] !py-2"
             />
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label htmlFor="currency" className="block text-xs font-medium text-[var(--text-muted)]">
                 {lang === 'bn' ? 'কারেন্সি' : 'Primary Currency'}
               </label>
@@ -122,15 +122,15 @@ export function OnboardingPage() {
                 id="currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full min-h-[38px] px-3.5 py-1.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
+                className="w-full min-h-[42px] px-3.5 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
               >
                 <option value="BDT" className="bg-slate-900">BDT (৳) — Bangladeshi Taka</option>
                 <option value="USD" className="bg-slate-900">USD ($) — US Dollar</option>
               </select>
             </div>
 
-            <div className="pt-2 border-t border-[var(--border-glass)] space-y-2.5">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--text-main)]">
+            <div className="pt-2.5 border-t border-[var(--border-glass)] space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
                 <GraduationCap className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'bn' ? 'বিশ্ববিদ্যালয়ের তথ্য' : 'University Details'}</span>
               </div>
@@ -142,10 +142,10 @@ export function OnboardingPage() {
                 value={universityName}
                 onChange={(e) => setUniversityName(e.target.value)}
                 required
-                className="!min-h-[38px] !py-1.5"
+                className="!min-h-[42px] !py-2"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label={lang === 'bn' ? 'ডিপার্টমেন্ট' : 'Department'}
                   type="text"
@@ -153,10 +153,10 @@ export function OnboardingPage() {
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   required
-                  className="!min-h-[38px] !py-1.5"
+                  className="!min-h-[42px] !py-2"
                 />
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label htmlFor="degree-type" className="block text-xs font-medium text-[var(--text-muted)]">
                     {lang === 'bn' ? 'ডিগ্রি' : 'Degree Type'}
                   </label>
@@ -164,7 +164,7 @@ export function OnboardingPage() {
                     id="degree-type"
                     value={degreeType}
                     onChange={(e) => setDegreeType(e.target.value)}
-                    className="w-full min-h-[38px] px-3.5 py-1.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
                   >
                     {DEGREE_TYPES.map((d) => (
                       <option key={d} value={d} className="bg-slate-900">
@@ -175,8 +175,8 @@ export function OnboardingPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
                   <label htmlFor="duration" className="block text-xs font-medium text-[var(--text-muted)]">
                     {lang === 'bn' ? 'মেয়াদ' : 'Degree Duration'}
                   </label>
@@ -184,7 +184,7 @@ export function OnboardingPage() {
                     id="duration"
                     value={durationYears}
                     onChange={(e) => setDurationYears(e.target.value)}
-                    className="w-full min-h-[38px] px-3.5 py-1.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
                     <option value="4" className="bg-slate-900">4 Years</option>
                     <option value="5" className="bg-slate-900">5 Years</option>
@@ -194,7 +194,7 @@ export function OnboardingPage() {
                   </select>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label htmlFor="structure" className="block text-xs font-medium text-[var(--text-muted)]">
                     {lang === 'bn' ? 'সেমিস্টার পদ্ধতি' : 'Semester Structure'}
                   </label>
@@ -202,11 +202,11 @@ export function OnboardingPage() {
                     value={semesterStructure}
                     id="structure"
                     onChange={(e) => setSemesterStructure(e.target.value)}
-                    className="w-full min-h-[38px] px-3.5 py-1.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
+                    className="w-full min-h-[42px] px-3 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
-                    <option value="Bi-semester" className="bg-slate-900">Bi-semester (2 / year)</option>
-                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3 / year)</option>
-                    <option value="Yearly" className="bg-slate-900">Yearly / Annual</option>
+                    <option value="Bi-semester" className="bg-slate-900">Bi-semester (2/yr)</option>
+                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3/yr)</option>
+                    <option value="Yearly" className="bg-slate-900">Yearly</option>
                     <option value="Custom" className="bg-slate-900">Custom</option>
                   </select>
                 </div>
@@ -219,11 +219,11 @@ export function OnboardingPage() {
               </p>
             )}
 
-            <div className="pt-1 flex justify-center">
+            <div className="pt-1.5 flex justify-center">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full sm:w-64 min-h-[42px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-64 min-h-[46px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
               >
                 {loading
                   ? lang === 'bn'
