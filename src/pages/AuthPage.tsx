@@ -150,8 +150,8 @@ export function AuthPage() {
     mode === 'login' ? copy.welcome : mode === 'signup' ? copy.createTitle : copy.resetTitle;
 
   return (
-    <div className="min-h-[100svh] overscroll-none bg-[#050811] text-slate-50 flex flex-col items-center">
-      <div className="w-full max-w-md min-h-[100svh] flex flex-col justify-between relative">
+    <div className="h-[100svh] overflow-hidden overscroll-none touch-none bg-[#050811] text-slate-50 flex flex-col items-center">
+      <div className="w-full max-w-md h-[100svh] flex flex-col justify-between relative">
         {/* Top-Right Language Toggle */}
         <button
           type="button"
