@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GraduationCap, Wallet } from 'lucide-react';
 import { Card } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
 import { supabase } from '../lib/supabase';
@@ -37,11 +38,11 @@ export function OnboardingPage() {
     if (!user) return;
     setError(null);
 
-    if (!universityName.trim() || !department.trim()) {
+    if (!universityName.trim()) {
       setError(
         lang === 'bn'
-          ? 'অনুগ্রহ করে বিশ্ববিদ্যালয় ও ডিপার্টমেন্টের নাম লিখো।'
-          : 'Please enter both your university name and department.'
+          ? 'অনুগ্রহ করে তোমার বিশ্ববিদ্যালয়ের নাম লিখো।'
+          : 'Please enter your university name.'
       );
       return;
     }
@@ -76,109 +77,90 @@ export function OnboardingPage() {
     }
   };
 
-  const fieldCls =
-    'w-full min-h-[40px] px-3 py-2 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-sky-400';
-
   return (
-    <div className="pockent-ambient h-[100svh] overflow-hidden overscroll-none flex flex-col justify-center px-4 py-3 relative">
+    <div className="pockent-ambient min-h-[100svh] flex flex-col justify-center px-4 py-6 relative">
       <button
         type="button"
         onClick={toggleLang}
-        className="absolute top-3.5 right-4 px-3 py-1 rounded-full text-xs font-medium glass-card text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+        className="absolute top-4 right-4 px-3 py-1.5 rounded-full text-xs font-medium glass-card text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
       >
         {lang === 'en' ? 'বাংলা' : 'EN'}
       </button>
 
-      <div className="w-full max-w-md mx-auto space-y-3.5">
-        <div className="text-center space-y-1">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
+      <div className="w-full max-w-lg mx-auto space-y-5">
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/25">
             <Wallet className="w-5 h-5" />
           </div>
-          <h1 className="text-xl font-bold text-[var(--text-main)] tracking-tight">
+          <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight">
             {lang === 'bn' ? 'Pockent-এ স্বাগতম' : 'Welcome to Pockent'}
           </h1>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             {lang === 'bn'
               ? 'তোমার একাডেমিক প্রোফাইলটি সেট করে নাও।'
               : 'Set up your student profile to get started.'}
           </p>
         </div>
 
-        <Card className="p-4 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="col-span-2 space-y-1">
-                <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                  {lang === 'bn' ? 'তোমার নাম' : 'Your Name'}
-                </label>
-                <input
-                  type="text"
-                  placeholder={lang === 'bn' ? 'তোমার পুরো নাম' : 'Enter your name'}
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                  className={fieldCls}
-                />
-              </div>
+        <Card className="p-5 sm:p-7">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label={lang === 'bn' ? 'তোমার নাম' : 'Your Name'}
+              type="text"
+              placeholder={lang === 'bn' ? 'তোমার পুরো নাম লিখো' : 'Enter your full name'}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
 
-              <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                  {lang === 'bn' ? 'কারেন্সি' : 'Currency'}
-                </label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="BDT" className="bg-slate-900">BDT (৳)</option>
-                  <option value="USD" className="bg-slate-900">USD ($)</option>
-                </select>
-              </div>
+            <div className="space-y-1.5">
+              <label htmlFor="currency" className="block text-xs font-medium text-[var(--text-muted)]">
+                {lang === 'bn' ? 'কারেন্সি' : 'Primary Currency'}
+              </label>
+              <select
+                id="currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
+              >
+                <option value="BDT" className="bg-slate-900">BDT (৳) — Bangladeshi Taka</option>
+                <option value="USD" className="bg-slate-900">USD ($) — US Dollar</option>
+              </select>
             </div>
 
-            <div className="pt-2.5 border-t border-[var(--border-glass)] space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-main)]">
+            <div className="pt-3 border-t border-[var(--border-glass)] space-y-3.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
                 <GraduationCap className="w-4 h-4 text-sky-400" />
                 <span>{lang === 'bn' ? 'বিশ্ববিদ্যালয়ের তথ্য' : 'University Details'}</span>
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                  {lang === 'bn' ? 'বিশ্ববিদ্যালয়ের নাম' : 'University Name'}
-                </label>
-                <input
+              <Input
+                label={lang === 'bn' ? 'বিশ্ববিদ্যালয়ের নাম' : 'University Name'}
+                type="text"
+                placeholder={lang === 'bn' ? 'তোমার বিশ্ববিদ্যালয়ের নাম লিখো' : 'Enter your university name'}
+                value={universityName}
+                onChange={(e) => setUniversityName(e.target.value)}
+                required
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Input
+                  label={lang === 'bn' ? 'ডিপার্টমেন্ট (ঐচ্ছিক)' : 'Department (Optional)'}
                   type="text"
-                  placeholder={lang === 'bn' ? 'তোমার বিশ্ববিদ্যালয়ের নাম লিখো' : 'Enter your university name'}
-                  value={universityName}
-                  onChange={(e) => setUniversityName(e.target.value)}
-                  required
-                  className={fieldCls}
+                  placeholder={lang === 'bn' ? 'ডিপার্টমেন্টের নাম' : 'Enter department'}
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
                 />
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                    {lang === 'bn' ? 'ডিপার্টমেন্ট' : 'Department'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={lang === 'bn' ? 'ডিপার্টমেন্টের নাম' : 'Enter department'}
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    required
-                    className={fieldCls}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
+                <div className="space-y-1.5">
+                  <label htmlFor="degree-type" className="block text-xs font-medium text-[var(--text-muted)]">
                     {lang === 'bn' ? 'ডিগ্রি' : 'Degree Type'}
                   </label>
                   <select
+                    id="degree-type"
                     value={degreeType}
                     onChange={(e) => setDegreeType(e.target.value)}
-                    className={fieldCls}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl focus:outline-none focus:border-sky-400"
                   >
                     {DEGREE_TYPES.map((d) => (
                       <option key={d} value={d} className="bg-slate-900">
@@ -189,35 +171,37 @@ export function OnboardingPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                    {lang === 'bn' ? 'মেয়াদ' : 'Duration'}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="duration" className="block text-xs font-medium text-[var(--text-muted)]">
+                    {lang === 'bn' ? 'মেয়াদ' : 'Degree Duration'}
                   </label>
                   <select
+                    id="duration"
                     value={durationYears}
                     onChange={(e) => setDurationYears(e.target.value)}
-                    className={fieldCls}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
                     <option value="4" className="bg-slate-900">4 Years</option>
                     <option value="5" className="bg-slate-900">5 Years</option>
                     <option value="3" className="bg-slate-900">3 Years</option>
-                    <option value="2" className="bg-slate-900">2 Years</option>
-                    <option value="1" className="bg-slate-900">1 Year</option>
+                    <option value="2" className="bg-slate-900">2 Years (Masters)</option>
+                    <option value="1" className="bg-slate-900">1 Year (Masters)</option>
                   </select>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
-                    {lang === 'bn' ? 'সেমিস্টার পদ্ধতি' : 'Semester'}
+                <div className="space-y-1.5">
+                  <label htmlFor="structure" className="block text-xs font-medium text-[var(--text-muted)]">
+                    {lang === 'bn' ? 'সেমিস্টার পদ্ধতি' : 'Semester Structure'}
                   </label>
                   <select
+                    id="structure"
                     value={semesterStructure}
                     onChange={(e) => setSemesterStructure(e.target.value)}
-                    className={fieldCls}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
-                    <option value="Bi-semester" className="bg-slate-900">Bi-semester (2/yr)</option>
-                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3/yr)</option>
+                    <option value="Bi-semester" className="bg-slate-900">Bi-semester (2 / year)</option>
+                    <option value="Tri-semester" className="bg-slate-900">Tri-semester (3 / year)</option>
                     <option value="Yearly" className="bg-slate-900">Yearly / Annual</option>
                     <option value="Custom" className="bg-slate-900">Custom</option>
                   </select>
@@ -226,7 +210,7 @@ export function OnboardingPage() {
             </div>
 
             {error && (
-              <p className="text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5">
+              <p className="text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl p-3">
                 {error}
               </p>
             )}
@@ -235,7 +219,7 @@ export function OnboardingPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-56 min-h-[44px] px-6 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-64 min-h-[46px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
               >
                 {loading
                   ? lang === 'bn'
