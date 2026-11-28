@@ -238,7 +238,7 @@ export function AuthPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                  className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-[#0b101d] border border-white/12 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:bg-[#0e1526]"
                 />
               </div>
             )}
@@ -252,7 +252,7 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-[#0b101d] border border-white/12 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:bg-[#0e1526]"
               />
             </div>
 
@@ -267,7 +267,7 @@ export function AuthPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={6}
                   required
-                  className="w-full min-h-[48px] pl-11 pr-11 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                  className="w-full min-h-[48px] pl-11 pr-11 text-sm text-white bg-[#0b101d] border border-white/12 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:bg-[#0e1526]"
                 />
                 <button
                   type="button"
