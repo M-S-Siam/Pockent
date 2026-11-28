@@ -150,19 +150,19 @@ export function AuthPage() {
     mode === 'login' ? copy.welcome : mode === 'signup' ? copy.createTitle : copy.resetTitle;
 
   return (
-    <div className="h-[100dvh] overflow-hidden overscroll-none touch-none bg-[#050811] text-slate-50 flex flex-col items-center">
-      <div className="w-full max-w-md h-full flex flex-col justify-between relative">
+    <div className="min-h-[100svh] overscroll-none bg-[#050811] text-slate-50 flex flex-col items-center">
+      <div className="w-full max-w-md min-h-[100svh] flex flex-col justify-between relative">
         {/* Top-Right Language Toggle */}
         <button
           type="button"
           onClick={toggleLang}
-          className="absolute top-3.5 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-medium bg-black/45 backdrop-blur-md border border-white/15 text-slate-200 hover:bg-black/65 cursor-pointer"
+          className="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-medium bg-black/45 backdrop-blur-md border border-white/15 text-slate-200 hover:bg-black/65 cursor-pointer"
         >
           {lang === 'en' ? 'বাংলা' : 'EN'}
         </button>
 
         {/* Full-Bleed Hero Banner With Smooth Bottom Fade */}
-        <div className="relative w-full h-[30dvh] min-h-[180px] max-h-[260px] overflow-hidden shrink-0">
+        <div className="relative w-full h-[37svh] min-h-[250px] max-h-[340px] overflow-hidden shrink-0">
           <img
             src={`${import.meta.env.BASE_URL}login-hero.jpg`}
             alt="Pockent Student"
@@ -171,11 +171,11 @@ export function AuthPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-[#050811]/45 to-[#050811]" />
 
           {/* Heading overlapping the fade */}
-          <div className="absolute bottom-2 inset-x-0 px-6 text-center space-y-0.5">
+          <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
             {mode === 'login' && lang === 'en' ? (
               <h1
                 style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic' }}
-                className="text-3xl font-bold tracking-tight text-white"
+                className="text-3xl sm:text-4xl font-bold tracking-tight text-white"
               >
                 Welcome{' '}
                 <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
@@ -183,7 +183,7 @@ export function AuthPage() {
                 </span>
               </h1>
             ) : (
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 {heading}
               </h1>
             )}
@@ -192,8 +192,8 @@ export function AuthPage() {
         </div>
 
         {/* Cardless Minimal Form */}
-        <div className="flex-1 flex flex-col justify-between px-6 pb-4 pt-2 touch-auto">
-          <form onSubmit={handleSubmit} className="space-y-2.5">
+        <div className="flex-1 flex flex-col justify-evenly px-6 pb-5 pt-2">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {!isSupabaseConfigured && (
               <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -211,7 +211,7 @@ export function AuthPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="w-full min-h-[44px] pl-11 pr-4 text-base text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 placeholder:text-sm focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                  className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
                 />
               </div>
             )}
@@ -225,7 +225,7 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full min-h-[44px] pl-11 pr-4 text-base text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 placeholder:text-sm focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                className="w-full min-h-[48px] pl-11 pr-4 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
               />
             </div>
 
@@ -240,7 +240,7 @@ export function AuthPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={6}
                   required
-                  className="w-full min-h-[44px] pl-11 pr-11 text-base text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 placeholder:text-sm focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
+                  className="w-full min-h-[48px] pl-11 pr-11 text-sm text-white bg-white/[0.06] border border-white/10 rounded-2xl placeholder:text-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08]"
                 />
                 <button
                   type="button"
