@@ -121,7 +121,7 @@ export function AuthPage() {
         });
         if (signInError) throw signInError;
       } else if (mode === 'signup') {
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -130,6 +130,13 @@ export function AuthPage() {
           },
         });
         if (signUpError) throw signUpError;
+        if (
+          signUpData.user &&
+          Array.isArray(signUpData.user.identities) &&
+          signUpData.user.identities.length === 0
+        ) {
+          throw new Error('User already registered');
+        }
         setMessage(copy.signupSuccess);
       } else {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
