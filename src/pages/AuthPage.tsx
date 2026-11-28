@@ -25,7 +25,7 @@ const AUTH_COPY = {
     email: 'Email address',
     password: 'Password',
     continueEmail: 'Log In',
-    createAccount: 'Create Student Account',
+    createAccount: 'Create Account',
     sendReset: 'Send Reset Link',
     forgot: 'Forgot password?',
     noAccount: "Don't have an account?",
@@ -35,7 +35,7 @@ const AUTH_COPY = {
     backToLogin: 'Back to Log In',
     pleaseWait: 'Please wait...',
     privacy: 'Private by design • Student-only',
-    signupSuccess: 'Account created! If email confirmation is enabled, check your inbox.',
+    signupSuccess: 'Welcome to Pockent! We’ve sent a verification link to your email.',
     resetSuccess: 'Password reset instructions sent to your email.',
   },
   bn: {
@@ -57,7 +57,7 @@ const AUTH_COPY = {
     backToLogin: 'লগইনে ফিরে যাও',
     pleaseWait: 'অপেক্ষা করো...',
     privacy: 'সম্পূর্ণ ব্যক্তিগত • শুধুমাত্র স্টুডেন্টদের জন্য',
-    signupSuccess: 'অ্যাকাউন্ট তৈরি হয়েছে! ইমেইল কনফার্মেশন চালু থাকলে ইনবক্স চেক করো।',
+    signupSuccess: 'Pockent-এ স্বাগতম! তোমার ইমেইলে একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে।',
     resetSuccess: 'তোমার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
   },
 } as const;
