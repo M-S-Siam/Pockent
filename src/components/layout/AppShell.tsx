@@ -11,7 +11,6 @@ import {
   PiggyBank,
   Plus,
   Receipt,
-  RefreshCw,
   Settings,
   Sun,
   TrendingUp,
@@ -246,11 +245,31 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
       >
         {(pullDist > 12 || refreshing) && (
           <div
-            className="flex items-center justify-center overflow-hidden transition-all duration-150"
-            style={{ height: `${pullDist}px` }}
+            className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none transition-transform duration-150"
+            style={{
+              transform: `translate(-50%, ${refreshing ? 12 : Math.min(pullDist - 28, 16)}px) scale(${
+                refreshing ? 1 : Math.min(Math.max(pullDist / 48, 0.6), 1)
+              })`,
+            }}
           >
-            <div className="w-9 h-9 rounded-full bg-[#161f33] border border-white/10 shadow-lg flex items-center justify-center text-slate-200">
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <div className="w-10 h-10 rounded-full bg-[#1e293b] border border-white/10 shadow-xl flex items-center justify-center">
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-5 h-5 text-slate-100 ${refreshing ? 'animate-spin' : ''}`}
+                style={
+                  !refreshing
+                    ? { transform: `rotate(${Math.round(pullDist * 4)}deg)` }
+                    : undefined
+                }
+                fill="none"
+              >
+                <path
+                  d="M12 3a9 9 0 1 1-6.36 2.64"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                />
+              </svg>
             </div>
           </div>
         )}
