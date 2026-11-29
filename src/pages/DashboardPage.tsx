@@ -63,9 +63,9 @@ export function DashboardPage() {
 
   const currency = profile?.currency || 'BDT';
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (silent = false) => {
     if (!user) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
 
     try {
@@ -215,8 +215,8 @@ export function DashboardPage() {
   }, [user]);
 
   useEffect(() => {
-    loadDashboard();
-    const handler = () => loadDashboard();
+    loadDashboard(false);
+    const handler = () => loadDashboard(true);
     window.addEventListener('pockent:refresh', handler);
     return () => window.removeEventListener('pockent:refresh', handler);
   }, [loadDashboard]);
