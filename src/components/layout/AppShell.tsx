@@ -156,8 +156,12 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
         </div>
       </aside>
 
-      {/* Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-30 h-14 px-4 glass-card rounded-none border-x-0 border-t-0 flex items-center justify-between">
+      {/* Mobile Top Header — Solid Rounded Bottom, Zero Border Lines */}
+      <header
+        className={`lg:hidden sticky top-0 z-30 h-14 px-4 rounded-b-3xl flex items-center justify-between shadow-md ${
+          theme === 'dark' ? 'bg-[#0d1526]' : 'bg-white'
+        }`}
+      >
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-sky-500 text-slate-950 flex items-center justify-center">
             <Wallet className="w-3.5 h-3.5" />
