@@ -245,14 +245,13 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
           touchStartY.current = null;
         }}
       >
-        {(pullDist > 8 || refreshing) && (
+        {(pullDist > 10 || refreshing) && (
           <div
             className="flex items-center justify-center overflow-hidden transition-all duration-150"
             style={{ height: `${pullDist}px` }}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-card text-xs text-sky-400">
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Refreshing...' : pullDist >= 58 ? 'Release to refresh' : 'Pull to refresh'}</span>
+            <div className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-sky-400">
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </div>
           </div>
         )}
