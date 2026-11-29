@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -11,6 +11,7 @@ import {
   PiggyBank,
   Plus,
   Receipt,
+  RefreshCw,
   Settings,
   Sun,
   TrendingUp,
@@ -27,13 +28,28 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, onDataChanged }: AppShellProps) {
-  const { profile, signOut } = useAuth();
+  const { profile, refreshProfile, signOut } = useAuth();
   const { t, lang, toggleLang, theme, toggleTheme } = usePreferences();
   const location = useLocation();
   const navigate = useNavigate();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddMode, setQuickAddMode] = useState<QuickAddMode>('expense');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+
+  // Pull-to-refresh state
+  const touchStartY = useRef<number | null>(null);
+  const [pullDist, setPullDist] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    const onOpenQuickAdd = (e: Event) => {
+      const mode = (e as CustomEvent<QuickAddMode>).detail || 'expense';
+      setQuickAddMode(mode);
+      setQuickAddOpen(true);
+    };
+    window.addEventListener('pockent:open-quick-add', onOpenQuickAdd);
+    return () => window.removeEventListener('pockent:open-quick-add', onOpenQuickAdd);
+  }, []);
 
   const activeTabIndex = (() => {
     if (quickAddOpen) return 2;
@@ -194,8 +210,52 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 lg:pl-64 pb-24 lg:pb-10">
+      {/* Main Content with Pull-to-Refresh */}
+      <main
+        className="flex-1 lg:pl-64 pb-24 lg:pb-10"
+        onTouchStart={(e) => {
+          if (window.scrollY <= 0 && !quickAddOpen && !refreshing) {
+            touchStartY.current = e.touches[0].clientY;
+          }
+        }}
+        onTouchMove={(e) => {
+          if (touchStartY.current === null) return;
+          const delta = e.touches[0].clientY - touchStartY.current;
+          if (delta > 0 && window.scrollY <= 0) {
+            setPullDist(Math.min(delta * 0.45, 84));
+          } else {
+            touchStartY.current = null;
+            setPullDist(0);
+          }
+        }}
+        onTouchEnd={async () => {
+          if (pullDist >= 58 && !refreshing) {
+            setRefreshing(true);
+            setPullDist(44);
+            window.dispatchEvent(new CustomEvent('pockent:refresh'));
+            await refreshProfile();
+            onDataChanged?.();
+            setTimeout(() => {
+              setRefreshing(false);
+              setPullDist(0);
+            }, 450);
+          } else {
+            setPullDist(0);
+          }
+          touchStartY.current = null;
+        }}
+      >
+        {(pullDist > 8 || refreshing) && (
+          <div
+            className="flex items-center justify-center overflow-hidden transition-all duration-150"
+            style={{ height: `${pullDist}px` }}
+          >
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-card text-xs text-sky-400">
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Refreshing...' : pullDist >= 58 ? 'Release to refresh' : 'Pull to refresh'}</span>
+            </div>
+          </div>
+        )}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5">{children}</div>
       </main>
 
