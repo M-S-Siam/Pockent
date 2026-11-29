@@ -186,8 +186,8 @@ export function AuthPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent from-45% via-[#050811]/60 via-78% to-[#050811]" />
 
-          {/* Heading positioned lower at the fade edge with extra spacing */}
-          <div className="absolute bottom-0 inset-x-0 px-6 text-center space-y-2">
+          {/* Heading overlapping the fade */}
+          <div className="absolute bottom-3 inset-x-0 px-6 text-center space-y-1">
             {mode === 'login' && lang === 'en' ? (
               <h1
                 style={{ fontFamily: "'Playfair Display', serif", fontStyle: 'italic' }}
