@@ -4,8 +4,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   GraduationCap,
-  PiggyBank,
-  Receipt,
   Sparkles,
   TrendingUp,
   Wallet,
@@ -237,28 +235,28 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      {/* Compact Hero Greeting Card */}
-      <Card className="p-4 relative overflow-hidden">
+      {/* Hero Greeting Card with Glowing Sparkline */}
+      <Card className="p-5 relative overflow-hidden">
         <div className="flex items-start justify-between gap-2 relative z-10">
           <div>
-            <p className="text-[11px] font-medium text-[var(--text-muted)]">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
               {new Date().toLocaleDateString('en-US', {
                 weekday: 'long',
                 month: 'short',
                 day: 'numeric',
               })}
             </p>
-            <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-main)] tracking-tight mt-0.5">
+            <h1 className="text-2xl font-bold text-[var(--text-main)] tracking-tight mt-0.5">
               {profile?.full_name || 'Student'}
             </h1>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('tagline')}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">{t('tagline')}</p>
           </div>
           <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--bg-elevated)] border border-[var(--border-glass)] text-[var(--text-muted)]">
             {currency} (৳)
           </span>
         </div>
 
-        <svg viewBox="0 0 320 36" className="w-full h-6 mt-1.5 opacity-75" preserveAspectRatio="none">
+        <svg viewBox="0 0 320 44" className="w-full h-10 mt-2 opacity-80" preserveAspectRatio="none">
           <defs>
             <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
@@ -267,7 +265,7 @@ export function DashboardPage() {
             </linearGradient>
           </defs>
           <path
-            d="M0 30 Q 45 28, 80 20 T 160 16 T 240 10 T 320 4"
+            d="M0 36 Q 45 34, 80 24 T 160 20 T 240 12 T 320 6"
             fill="none"
             stroke="url(#waveGrad)"
             strokeWidth="2.5"
@@ -392,7 +390,7 @@ export function DashboardPage() {
         </button>
       </div>
 
-      {/* Weekly Activity Glowing Pill Bars + Shortcuts Grid */}
+      {/* Weekly Activity Glowing Pill Bars + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between">
@@ -424,93 +422,53 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-5 space-y-3">
-          <div className="text-xs font-semibold text-[var(--text-main)]">{t('quickActions')}</div>
-          <div className="grid grid-cols-2 gap-2.5">
+        {/* Recent Activity */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              {t('recentActivity')}
+            </h2>
             <button
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent('pockent:open-quick-add', { detail: 'expense' }))
-              }
-              className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/40 flex items-center gap-2.5 transition-colors cursor-pointer text-left"
+              onClick={() => navigate('/transactions')}
+              className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
             >
-              <Receipt className="w-4 h-4 text-rose-400 shrink-0" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('addExpense')}</span>
-            </button>
-            <button
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent('pockent:open-quick-add', { detail: 'income' }))
-              }
-              className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/40 flex items-center gap-2.5 transition-colors cursor-pointer text-left"
-            >
-              <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('addIncome')}</span>
-            </button>
-            <button
-              onClick={() =>
-                window.dispatchEvent(new CustomEvent('pockent:open-quick-add', { detail: 'save' }))
-              }
-              className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/40 flex items-center gap-2.5 transition-colors cursor-pointer text-left"
-            >
-              <PiggyBank className="w-4 h-4 text-sky-400 shrink-0" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('saveMoney')}</span>
-            </button>
-            <button
-              onClick={() => navigate('/university')}
-              className="p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] hover:border-sky-400/40 flex items-center gap-2.5 transition-colors cursor-pointer text-left"
-            >
-              <GraduationCap className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-xs font-medium text-[var(--text-main)]">{t('uniPayment')}</span>
+              {t('viewAll')}
             </button>
           </div>
+
+          {!loading && recent.length === 0 ? (
+            <div className="py-6 text-center space-y-1">
+              <p className="text-sm font-medium text-[var(--text-main)]">{t('emptyLedgerTitle')}</p>
+              <p className="text-xs text-[var(--text-muted)]">{t('emptyLedgerDesc')}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--border-glass)]">
+              {recent.map((item) => (
+                <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-main)] truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">{item.date}</p>
+                  </div>
+                  <span
+                    className={`text-sm font-semibold tabular-nums shrink-0 ${
+                      item.kind === 'income'
+                        ? 'text-emerald-400'
+                        : item.kind === 'save'
+                          ? 'text-sky-400'
+                          : 'text-rose-400'
+                    }`}
+                  >
+                    {item.kind === 'income' ? '+' : item.kind === 'save' ? '⇄ ' : '-'}
+                    {formatMoney(item.amount_paisa, currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
-
-      {/* Recent Activity */}
-      <Card className="p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            {t('recentActivity')}
-          </h2>
-          <button
-            onClick={() => navigate('/transactions')}
-            className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
-          >
-            {t('viewAll')}
-          </button>
-        </div>
-
-        {!loading && recent.length === 0 ? (
-          <div className="py-6 text-center space-y-1">
-            <p className="text-sm font-medium text-[var(--text-main)]">{t('emptyLedgerTitle')}</p>
-            <p className="text-xs text-[var(--text-muted)]">{t('emptyLedgerDesc')}</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--border-glass)]">
-            {recent.map((item) => (
-              <div key={item.id} className="py-2.5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--text-main)] truncate">
-                    {item.title}
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)]">{item.date}</p>
-                </div>
-                <span
-                  className={`text-sm font-semibold tabular-nums shrink-0 ${
-                    item.kind === 'income'
-                      ? 'text-emerald-400'
-                      : item.kind === 'save'
-                        ? 'text-sky-400'
-                        : 'text-rose-400'
-                  }`}
-                >
-                  {item.kind === 'income' ? '+' : item.kind === 'save' ? '⇄ ' : '-'}
-                  {formatMoney(item.amount_paisa, currency)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }
