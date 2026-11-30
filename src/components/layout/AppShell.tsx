@@ -245,9 +245,9 @@ export function AppShell({ children, onDataChanged }: AppShellProps) {
       >
         {(pullDist > 12 || refreshing) && (
           <div
-            className="fixed top-14 left-1/2 -translate-x-1/2 z-40 pointer-events-none transition-transform duration-150"
+            className="fixed top-14 inset-x-0 lg:pl-64 z-40 flex justify-center pointer-events-none transition-transform duration-150"
             style={{
-              transform: `translate(-50%, ${refreshing ? 12 : Math.min(pullDist - 28, 16)}px) scale(${
+              transform: `translateY(${refreshing ? 12 : Math.min(pullDist - 28, 16)}px) scale(${
                 refreshing ? 1 : Math.min(Math.max(pullDist / 48, 0.6), 1)
               })`,
             }}
