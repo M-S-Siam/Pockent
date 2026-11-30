@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/LanguageContext';
 import { parseAmountToPaisa } from '../lib/money';
 import { supabase } from '../lib/supabase';
-import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 
 export type QuickAddMode = 'expense' | 'income' | 'save';
@@ -47,7 +46,8 @@ export function QuickAddSheet({
   onSuccess,
 }: QuickAddSheetProps) {
   const { user } = useAuth();
-  const { t } = usePreferences();
+  const { lang, t } = usePreferences();
+  const isBn = lang === 'bn';
 
   const [mode, setMode] = useState<QuickAddMode>(initialMode);
   const [amount, setAmount] = useState('');
@@ -84,9 +84,11 @@ export function QuickAddSheet({
     let amountPaisa: number;
     try {
       amountPaisa = parseAmountToPaisa(amount);
-      if (amountPaisa <= 0) throw new Error('Amount must be greater than zero.');
+      if (amountPaisa <= 0) {
+        throw new Error(isBn ? 'পরিমাণ শূন্যের চেয়ে বেশি হতে হবে।' : 'Amount must be greater than zero.');
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid amount');
+      setError(err instanceof Error ? err.message : isBn ? 'সঠিক পরিমাণ দিন' : 'Invalid amount');
       return;
     }
 
@@ -105,7 +107,11 @@ export function QuickAddSheet({
       } else if (mode === 'income') {
         const saveFirstPaisa = saveFirst.trim() ? parseAmountToPaisa(saveFirst) : 0;
         if (saveFirstPaisa > amountPaisa) {
-          throw new Error('Save First amount cannot exceed income amount.');
+          throw new Error(
+            isBn
+              ? 'সেভিংসের পরিমাণ আয়ের চেয়ে বেশি হতে পারবে না।'
+              : 'Save First amount cannot exceed income amount.'
+          );
         }
         const { error: incErr } = await supabase.rpc('create_income_with_savings', {
           p_amount_paisa: amountPaisa,
@@ -130,10 +136,16 @@ export function QuickAddSheet({
       onSuccess();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save record.');
+      setError(err instanceof Error ? err.message : isBn ? 'তথ্য সংরক্ষণ করা যায়নি।' : 'Failed to save record.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const modeLabels: Record<QuickAddMode, string> = {
+    expense: isBn ? 'খরচ' : 'Expense',
+    income: isBn ? 'আয়' : 'Income',
+    save: isBn ? 'সেভ' : 'Save',
   };
 
   return (
@@ -143,7 +155,11 @@ export function QuickAddSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-md glass-card rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 animate-in fade-in duration-150">
+      <div className="w-full sm:max-w-md bg-[#0d1526] border border-white/10 shadow-2xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 animate-in fade-in duration-150">
+        <div className="flex justify-center -mt-1">
+          <div className="w-10 h-1 rounded-full bg-white/20" />
+        </div>
+
         <div className="flex items-center justify-between gap-2">
           <div className="flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-glass)] text-xs font-medium">
             {(['expense', 'income', 'save'] as QuickAddMode[]).map((m) => (
@@ -154,13 +170,13 @@ export function QuickAddSheet({
                   setMode(m);
                   setError(null);
                 }}
-                className={`px-3.5 py-1.5 rounded-lg capitalize transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   mode === m
                     ? 'bg-sky-500 text-slate-950 font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                {m}
+                {modeLabels[m]}
               </button>
             ))}
           </div>
@@ -190,7 +206,9 @@ export function QuickAddSheet({
           {mode === 'income' && (
             <>
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-muted)]">Source</label>
+                <label className="block text-xs font-medium text-[var(--text-muted)]">
+                  {isBn ? 'উৎস' : 'Source'}
+                </label>
                 <select
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
@@ -225,7 +243,7 @@ export function QuickAddSheet({
                     : 'border-[var(--border-glass)] text-[var(--text-muted)]'
                 }`}
               >
-                Save Later (+Savings)
+                {isBn ? 'পরে সেভ (+সেভিংস)' : 'Save Later (+Savings)'}
               </button>
               <button
                 type="button"
@@ -236,7 +254,7 @@ export function QuickAddSheet({
                     : 'border-[var(--border-glass)] text-[var(--text-muted)]'
                 }`}
               >
-                Withdraw (-Savings)
+                {isBn ? 'উত্তোলন (-সেভিংস)' : 'Withdraw (-Savings)'}
               </button>
             </div>
           )}
@@ -245,7 +263,17 @@ export function QuickAddSheet({
             label={t('noteOptional')}
             type="text"
             placeholder={
-              mode === 'expense' ? 'e.g. Bus + Lunch' : mode === 'income' ? 'e.g. Monthly support' : 'e.g. Laptop fund'
+              mode === 'expense'
+                ? isBn
+                  ? 'যেমন: আজকের খরচ'
+                  : 'e.g. Daily spend'
+                : mode === 'income'
+                  ? isBn
+                    ? 'যেমন: মাসিক খরচ'
+                    : 'e.g. Monthly support'
+                  : isBn
+                    ? 'যেমন: ল্যাপটপ ফান্ড'
+                    : 'e.g. Laptop fund'
             }
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -258,7 +286,13 @@ export function QuickAddSheet({
                 onClick={() => setShowMore((v) => !v)}
                 className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
               >
-                {showMore ? 'Hide optional details' : '+ Add category or date (optional)'}
+                {showMore
+                  ? isBn
+                    ? 'অতিরিক্ত তথ্য লুকান'
+                    : 'Hide optional details'
+                  : isBn
+                    ? '+ ক্যাটাগরি বা তারিখ যোগ করুন (ঐচ্ছিক)'
+                    : '+ Add category or date (optional)'}
               </button>
 
               {showMore && (
@@ -268,7 +302,9 @@ export function QuickAddSheet({
                     onChange={(e) => setCategory(e.target.value)}
                     className="min-h-[42px] px-3 text-xs text-[var(--text-main)] bg-[var(--bg-elevated)] border border-[var(--border-glass)] rounded-xl"
                   >
-                    <option value="" className="bg-slate-900">No category</option>
+                    <option value="" className="bg-slate-900">
+                      {isBn ? 'ক্যাটাগরি ছাড়া' : 'No category'}
+                    </option>
                     {EXPENSE_CATEGORIES.map((c) => (
                       <option key={c} value={c} className="bg-slate-900">
                         {c}
@@ -288,7 +324,7 @@ export function QuickAddSheet({
 
           {mode !== 'expense' && (
             <Input
-              label="Date"
+              label={isBn ? 'তারিখ' : 'Date'}
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -301,9 +337,15 @@ export function QuickAddSheet({
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Saving...' : t('saveInOneTap')}
-          </Button>
+          <div className="pt-1 flex justify-center">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-52 min-h-[44px] px-8 rounded-full backdrop-blur-xl bg-sky-500/15 border border-sky-400/35 text-sky-100 text-sm font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(56,189,248,0.18)] hover:bg-sky-500/25 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+            >
+              {loading ? (isBn ? 'সেভ হচ্ছে...' : 'Saving...') : isBn ? 'সেভ করুন' : 'Save'}
+            </button>
+          </div>
         </form>
       </div>
     </div>
